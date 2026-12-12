@@ -121,37 +121,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         if (isMounted) setUser(userWithProfile);
       }
       if (isMounted) setIsLoading(false);
-    }).catch((err) => {
+    }).catch((err: unknown) => {
       // Ignore abort errors from unmount
-      if (err?.name !== 'AbortError') {
+      if (!(err instanceof Error && err.name === 'AbortError')) {
         console.error('Session fetch error:', err);
       }
       if (isMounted) setIsLoading(false);
     });
 
-    // Listen for auth changes
+    // Listen for auth changes.
+    //
+    // The callback must stay synchronous. Supabase runs it while holding its
+    // internal auth lock, so awaiting any Supabase call in here (like the
+    // profile query in loadUserProfile) waits on that same lock and never
+    // finishes, which left the app stuck on the loading spinner.
+    // setTimeout runs the profile load after the lock is released.
+    // See https://supabase.com/docs/reference/javascript/auth-onauthstatechange
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
-      async (_event: string, session: Session | null) => {
+      (_event: string, session: Session | null) => {
         if (!isMounted) return;
-        try {
-          if (session?.user) {
-            const userWithProfile = await loadUserProfile(session.user);
-            if (isMounted) setUser(userWithProfile);
-          } else {
-            if (isMounted) {
-              setUser(null);
-              setNeedsOnboarding(false);
-            }
-          }
-        } catch (err) {
-          // Ignore abort errors
-          if (err instanceof Error && err.name !== 'AbortError') {
-            console.error('Auth state change error:', err);
-          }
+
+        if (!session?.user) {
+          setUser(null);
+          setNeedsOnboarding(false);
+          setIsLoading(false);
+          return;
         }
-        if (isMounted) setIsLoading(false);
+
+        const sessionUser = session.user;
+        setTimeout(() => {
+          if (!isMounted) return;
+          loadUserProfile(sessionUser)
+            .then((userWithProfile) => {
+              if (isMounted) setUser(userWithProfile);
+            })
+            .catch((err: unknown) => {
+              // Ignore abort errors
+              if (err instanceof Error && err.name !== 'AbortError') {
+                console.error('Auth state change error:', err);
+              }
+            })
+            .finally(() => {
+              if (isMounted) setIsLoading(false);
+            });
+        }, 0);
       }
     );
 
