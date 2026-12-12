@@ -95,10 +95,12 @@ SQL schemas in repo root: `supabase-schema.sql` (core tables), `supabase-schema-
 
 ## Deployment
 
-- **Hosting**: Vercel (project: `diamond-ai-performance`, team: `joel-guzmans-projects-f8aa100e`)
-- **Domains**: `diamond-ai-performance.vercel.app`
-- **Supabase env vars** (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) must be set in both `.env.local` (local) and Vercel project settings (production)
-- Pushes to `main` trigger Vercel auto-deploy
+- **Hosting**: Netlify (site: `diamondiq`). This is the one live site.
+- **Domain**: `https://diamondiq.netlify.app`
+- **Dashboard**: https://app.netlify.com/projects/diamondiq
+- **Supabase env vars** (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) must be set in both `.env.local` (local) and the Netlify site settings (production)
+- Pushes to `main` trigger the Netlify deploy
+- The old Vercel project (`diamond-ai-performance`) is no longer the deploy target. Don't deploy there.
 
 ## Session Log
 
@@ -110,3 +112,7 @@ SQL schemas in repo root: `supabase-schema.sql` (core tables), `supabase-schema-
 - Updated Vercel env vars and redeployed.
 - Old project `ppmcemxesjmxclvicile` still exists as INACTIVE and can be deleted from the Supabase dashboard.
 - Also in this session: ran `pnpm install` (node_modules were missing), created `CLAUDE.md`.
+
+### 2026-12-12: Netlify chosen as the live host
+- Joel picked Netlify (`diamondiq.netlify.app`) as the single live site; the Vercel project `diamond-ai-performance` is being retired.
+- The old inactive Supabase project `ppmcemxesjmxclvicile` was deleted.
