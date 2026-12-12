@@ -14,7 +14,7 @@ import {
   Tab,
   Divider,
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { DiamondIQLogo } from '@/components/DiamondIQLogo';
 import { useAuth } from '@/contexts/AuthContext';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -25,7 +25,11 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { login, signup, isLoading, error, clearError } = useAuth();
 
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [searchParams] = useSearchParams();
+  // /login?mode=signup opens straight on the Sign Up tab (used by landing page CTAs)
+  const [mode, setMode] = useState<AuthMode>(
+    searchParams.get('mode') === 'signup' ? 'signup' : 'login'
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -90,7 +94,9 @@ export const LoginPage: React.FC = () => {
           <CardContent sx={{ p: 4 }}>
             {/* Header */}
             <Stack spacing={1} sx={{ mb: 3, alignItems: 'center' }}>
-              <DiamondIQLogo />
+              <RouterLink to="/welcome" aria-label="Diamond IQ home">
+                <DiamondIQLogo variant="horizontal" height={72} />
+              </RouterLink>
               <Typography variant="body2" sx={{ color: 'grey.400' }}>
                 {mode === 'login' ? 'Sign in to continue training' : 'Create your account'}
               </Typography>
@@ -246,6 +252,11 @@ export const LoginPage: React.FC = () => {
             )}
           </CardContent>
         </Card>
+        <Typography variant="body2" sx={{ mt: 3, textAlign: 'center' }}>
+          <RouterLink to="/welcome" style={{ color: '#7dd3fc' }}>
+            ← Back to the Diamond IQ home page
+          </RouterLink>
+        </Typography>
       </Container>
     </Box>
   );

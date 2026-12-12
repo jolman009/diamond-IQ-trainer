@@ -55,10 +55,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     <div className="flex h-screen w-full bg-background text-white overflow-hidden">
       {/* Desktop Sidebar */}
       <aside className="w-64 glass hidden md:flex flex-col border-r border-white/10">
-        <div className="p-6 flex items-center space-x-3">
-          <DiamondIQLogo size="small" showText={false} />
-          <span className="text-xl font-bold tracking-tight">Diamond IQ</span>
-        </div>
+        <Link to="/" className="px-6 pt-6 pb-2 flex items-center" aria-label="Diamond IQ home">
+          <DiamondIQLogo variant="horizontal" height={56} />
+        </Link>
 
         <nav className="flex-1 px-4 py-6 space-y-2">
           {navItems.map((item) => {
@@ -108,10 +107,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         <div className="relative z-10">
           {/* Mobile Header */}
           <div className="md:hidden flex items-center justify-center p-4 border-b border-white/10">
-            <div className="flex items-center space-x-2">
-              <DiamondIQLogo size="small" showText={false} />
-              <span className="text-lg font-bold">Diamond IQ</span>
-            </div>
+            <Link to="/" aria-label="Diamond IQ home">
+              <DiamondIQLogo variant="horizontal" height={36} />
+            </Link>
           </div>
 
           {/* Page Content - extra bottom padding on mobile for nav bar */}

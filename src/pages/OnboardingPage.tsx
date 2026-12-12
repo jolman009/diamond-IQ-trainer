@@ -119,7 +119,7 @@ export const OnboardingPage: React.FC = () => {
         <CardContent sx={{ p: 4 }}>
           {/* Header */}
           <Stack alignItems="center" spacing={2} sx={{ mb: 4 }}>
-            <DiamondIQLogo size="medium" showText={false} />
+            <DiamondIQLogo variant="mark" height={88} />
             <Box textAlign="center">
               <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
                 Welcome to Diamond IQ
