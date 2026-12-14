@@ -204,7 +204,7 @@ export async function updateBestStreak(
 
   const { error } = await supabase
     .from('drill_sessions')
-    .update({ best_streak: bestStreak, updated_at: new Date().toISOString() })
+    .update({ best_streak: bestStreak })
     .eq('id', sessionId);
 
   if (error) {
@@ -231,16 +231,11 @@ export async function resetSession(_userId: string, sessionId: string): Promise<
     console.error('Error deleting progress:', progressError);
   }
 
-  // Reset session aggregates
+  // Totals reset themselves: the database recomputes them from scenario_progress
+  // and ignores totals sent by the app. Only the best streak is ours to reset.
   const { error: sessionError } = await supabase
     .from('drill_sessions')
-    .update({
-      total_attempts: 0,
-      total_correct: 0,
-      best_streak: 0,
-      scenarios_mastered: 0,
-      updated_at: new Date().toISOString(),
-    })
+    .update({ best_streak: 0 })
     .eq('id', sessionId);
 
   if (sessionError) {
