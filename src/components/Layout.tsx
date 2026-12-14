@@ -1,12 +1,41 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Zap, BarChart3, Search, LogOut, Trophy, User, Users } from 'lucide-react';
+import {
+  Zap,
+  BarChart3,
+  Search,
+  LogOut,
+  Trophy,
+  User,
+  Users,
+  Shield,
+  ClipboardList,
+} from 'lucide-react';
 import clsx from 'clsx';
 import { DiamondIQLogo } from './DiamondIQLogo';
 import { MigrationPrompt } from './MigrationPrompt';
 import { useAuth } from '@/contexts/AuthContext';
 import { shouldPromptMigration } from '@/services/migrationService';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { roleLabel } from '@/utils/roles';
+import type { UserRole } from '@/types/auth';
+
+const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
+  admin: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
+  coach: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+  player: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30',
+};
+
+const RoleBadge: React.FC<{ role: UserRole | null | undefined }> = ({ role }) => (
+  <span
+    className={clsx(
+      'inline-block px-2 py-0.5 rounded-full border text-xs font-semibold',
+      role ? ROLE_BADGE_CLASSES[role] : 'bg-white/5 text-gray-300 border-white/10'
+    )}
+  >
+    {roleLabel(role)}
+  </span>
+);
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -29,8 +58,17 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     setShowMigration(false);
   };
 
+  const role = user?.role;
+  const roleItems = [
+    ...(role === 'admin' ? [{ name: 'Admin', path: '/admin', icon: Shield }] : []),
+    ...(role === 'coach' || role === 'admin'
+      ? [{ name: 'Coach', path: '/coach', icon: ClipboardList }]
+      : []),
+  ];
+
   const navItems = [
-    { name: 'Scenarios', path: '/', icon: Search },
+    ...(isSupabaseConfigured ? roleItems : []),
+    { name: 'Scenarios', path: '/scenarios', icon: Search },
     { name: 'Training', path: '/drill', icon: Zap },
     { name: 'Progress', path: '/progress', icon: BarChart3 },
     ...(isSupabaseConfigured ? [
@@ -39,17 +77,16 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     ] : []),
   ];
 
+  // The phone tab bar has room for about six tabs, so role pages (Admin, Coach)
+  // live in the Account menu there instead.
+  const mobileNavItems = navItems.filter((item) => !roleItems.includes(item));
+
   const handleLogout = () => {
     logout();
     setShowUserMenu(false);
   };
 
-  const isActive = (path: string) => {
-    if (path === '/') {
-      return location.pathname === '/';
-    }
-    return location.pathname.startsWith(path);
-  };
+  const isActive = (path: string) => location.pathname.startsWith(path);
 
   return (
     <div className="flex h-screen w-full bg-background text-white overflow-hidden">
@@ -89,6 +126,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               <p className="text-sm font-semibold text-white truncate mt-1">
                 {user.email}
               </p>
+              <div className="mt-2">
+                <RoleBadge role={user.role} />
+              </div>
               <button
                 onClick={handleLogout}
                 className="flex items-center space-x-2 mt-3 text-sm text-gray-400 hover:text-white transition-colors"
@@ -106,10 +146,15 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         <div className="absolute inset-0 bg-radial-gradient pointer-events-none" />
         <div className="relative z-10">
           {/* Mobile Header */}
-          <div className="md:hidden flex items-center justify-center p-4 border-b border-white/10">
+          <div className="md:hidden relative flex items-center justify-center p-4 border-b border-white/10">
             <Link to="/" aria-label="Diamond IQ home">
               <DiamondIQLogo variant="horizontal" height={36} />
             </Link>
+            {user && (
+              <div className="absolute right-4">
+                <RoleBadge role={user.role} />
+              </div>
+            )}
           </div>
 
           {/* Page Content - extra bottom padding on mobile for nav bar */}
@@ -122,7 +167,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       {/* Mobile Bottom Navigation */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 glass-dark border-t border-white/10 z-50">
         <div className="flex items-center justify-around py-2 px-1">
-          {navItems.map((item) => {
+          {mobileNavItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
             return (
@@ -169,6 +214,29 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   <p className="text-sm font-semibold text-white truncate mt-1">
                     {user.email}
                   </p>
+                  <div className="mt-2">
+                    <RoleBadge role={user.role} />
+                  </div>
+                  {isSupabaseConfigured &&
+                    roleItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          onClick={() => setShowUserMenu(false)}
+                          className={clsx(
+                            'flex items-center space-x-2 mt-3 w-full py-2 px-3 rounded-lg transition-colors',
+                            isActive(item.path)
+                              ? 'bg-primary/15 text-primary'
+                              : 'bg-white/5 text-white hover:bg-white/10'
+                          )}
+                        >
+                          <Icon className="w-4 h-4" />
+                          <span>{item.name} page</span>
+                        </Link>
+                      );
+                    })}
                   <button
                     onClick={handleLogout}
                     className="flex items-center space-x-2 mt-4 w-full py-2 px-3 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors"

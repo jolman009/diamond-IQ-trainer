@@ -28,7 +28,9 @@ npx jest src/utils/__tests__/drillEngine.test.ts  # Run a single test file
 `App.tsx` defines all routes inside `BrowserRouter > AuthProvider > Routes`. Three route types:
 - **Public**: `/welcome`, `/login`, `/preview` — no auth required, no sidebar
 - **Onboarding**: `/onboarding` — protected but skips onboarding-complete check
-- **Protected with Layout**: `/`, `/drill`, `/progress`, `/leaderboard`, `/teams` — wrapped in `ProtectedRoute > Layout` (sidebar + nav)
+- **Role home**: `/` — `RoleHome` sends players to `/scenarios`, coaches to `/coach`, admins to `/admin`
+- **Protected with Layout**: `/scenarios`, `/drill`, `/progress`, `/leaderboard`, `/teams` — wrapped in `ProtectedRoute > Layout` (sidebar + nav)
+- **Role-limited**: `/coach` (coach, admin) and `/admin` (admin) — wrapped in `ProtectedRoute > RoleRoute > Layout`. Admin actions go through `admin_*` database functions that re-check the role server-side.
 
 `ProtectedRoute` checks auth state from `AuthContext`, redirects unauthenticated users to `/welcome`, and redirects users who haven't completed onboarding to `/onboarding`.
 
@@ -121,6 +123,7 @@ Schema lives in `supabase/migrations/` (Supabase CLI format). `20260610000000_ba
 ### 2026-12-14: Phase 0 security lock-down
 - Moved the schema into `supabase/migrations/` and added `20261214043158_phase0_security.sql` (profile role/premium lock, non-recursive team rules, private teams + join_team_by_code, function/view lock-down).
 - Added generated DB types and `RoleRoute`. Removed self-service "Administrator" from onboarding.
+- Added role pages: role badge in sidebar/header, `/admin` (users + teams, change role/premium via `admin_*` functions, migration `20261214070900_admin_functions.sql`), `/coach` (teams, join codes, rosters, player progress). Scenario browser moved from `/` to `/scenarios`.
 
 ### 2026-12-12: Netlify chosen as the live host
 - Confirmed Netlify (`diamondiq.netlify.app`) is this app's only live site. The earlier Vercel references were wrong: `diamond-ai-performance` is a separate project.

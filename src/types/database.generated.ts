@@ -345,6 +345,39 @@ export type Database = {
       };
     };
     Functions: {
+      admin_list_teams: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code: string;
+          created_at: string;
+          id: string;
+          member_count: number;
+          name: string;
+          owner_id: string;
+          owner_name: string;
+          require_approval: boolean;
+        }[];
+      };
+      admin_list_users: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          display_name: string;
+          email: string;
+          id: string;
+          is_premium: boolean;
+          onboarding_completed: boolean;
+          role: Database['public']['Enums']['user_role'];
+        }[];
+      };
+      admin_set_user_premium: {
+        Args: { p_is_premium: boolean; p_user_id: string };
+        Returns: undefined;
+      };
+      admin_set_user_role: {
+        Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
+        Returns: undefined;
+      };
       generate_team_code: { Args: Record<PropertyKey, never>; Returns: string };
       get_my_players: {
         Args: Record<PropertyKey, never>;
