@@ -426,7 +426,8 @@ export async function getTeamLeaderboard(teamId: string): Promise<TeamLeaderboar
     return [];
   }
 
-  return data ?? [];
+  // See TeamLeaderboardEntry: only display_name can really be null.
+  return (data ?? []) as TeamLeaderboardEntry[];
 }
 
 /**

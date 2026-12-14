@@ -4,7 +4,7 @@ This folder holds the database for Diamond IQ as code.
 
 - `migrations/` – every change to the database, in date order. Each file runs once.
   - `20260610000000_baseline.sql` – the original schema (tables, rules, functions).
-  - `20261214000000_phase0_security.sql` – Phase 0 security lock-down.
+  - `20261214043158_phase0_security.sql` – Phase 0 security lock-down.
 - `config.jsonc` – settings for running Supabase locally with the CLI (optional).
 
 Live project: **Diamond-IQ-Trainer-v2** (project ref `jvxjfsqufiicclyeokms`).

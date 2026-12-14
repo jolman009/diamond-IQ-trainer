@@ -64,7 +64,8 @@ export async function fetchLeaderboard(
 
     // Update cache
     cache = {
-      data: data || [],
+      // See LeaderboardEntry: only display_name can really be null.
+      data: (data ?? []) as LeaderboardEntry[],
       timestamp: Date.now(),
       sortField,
     };

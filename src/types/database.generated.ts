@@ -1,6 +1,11 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: '14.5';
+  };
   public: {
     Tables: {
       drill_sessions: {
@@ -291,11 +296,11 @@ export type Database = {
       leaderboard_stats: {
         Row: {
           accuracy_pct: number | null;
-          best_streak: number;
+          best_streak: number | null;
           display_name: string | null;
-          scenarios_mastered: number;
-          total_attempts: number;
-          user_id: string;
+          scenarios_mastered: number | null;
+          total_attempts: number | null;
+          user_id: string | null;
         };
         ComputedFields: never;
         Relationships: [
@@ -311,14 +316,14 @@ export type Database = {
       team_leaderboard_stats: {
         Row: {
           accuracy_pct: number | null;
-          best_streak: number;
+          best_streak: number | null;
           display_name: string | null;
-          joined_at: string;
-          role: Database['public']['Enums']['team_role'];
-          scenarios_mastered: number;
-          team_id: string;
-          total_attempts: number;
-          user_id: string;
+          joined_at: string | null;
+          role: Database['public']['Enums']['team_role'] | null;
+          scenarios_mastered: number | null;
+          team_id: string | null;
+          total_attempts: number | null;
+          user_id: string | null;
         };
         ComputedFields: never;
         Relationships: [
@@ -380,14 +385,14 @@ export type Database = {
         Args: { p_team_id: string };
         Returns: {
           accuracy_pct: number | null;
-          best_streak: number;
+          best_streak: number | null;
           display_name: string | null;
-          joined_at: string;
-          role: Database['public']['Enums']['team_role'];
-          scenarios_mastered: number;
-          team_id: string;
-          total_attempts: number;
-          user_id: string;
+          joined_at: string | null;
+          role: Database['public']['Enums']['team_role'] | null;
+          scenarios_mastered: number | null;
+          team_id: string | null;
+          total_attempts: number | null;
+          user_id: string | null;
         }[];
         SetofOptions: {
           from: '*';
@@ -411,16 +416,6 @@ export type Database = {
       join_team_by_code: { Args: { p_code: string }; Returns: Json };
       refresh_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
       refresh_team_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
-      uuid_generate_v1: { Args: Record<PropertyKey, never>; Returns: string };
-      uuid_generate_v1mc: { Args: Record<PropertyKey, never>; Returns: string };
-      uuid_generate_v3: { Args: { name: string; namespace: string }; Returns: string };
-      uuid_generate_v4: { Args: Record<PropertyKey, never>; Returns: string };
-      uuid_generate_v5: { Args: { name: string; namespace: string }; Returns: string };
-      uuid_nil: { Args: Record<PropertyKey, never>; Returns: string };
-      uuid_ns_dns: { Args: Record<PropertyKey, never>; Returns: string };
-      uuid_ns_oid: { Args: Record<PropertyKey, never>; Returns: string };
-      uuid_ns_url: { Args: Record<PropertyKey, never>; Returns: string };
-      uuid_ns_x500: { Args: Record<PropertyKey, never>; Returns: string };
     };
     Enums: {
       answer_quality: 'best' | 'ok' | 'bad' | 'timeout';

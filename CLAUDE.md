@@ -119,7 +119,7 @@ Schema lives in `supabase/migrations/` (Supabase CLI format). `20260610000000_ba
 - Also in this session: ran `pnpm install` (node_modules were missing), created `CLAUDE.md`.
 
 ### 2026-12-14: Phase 0 security lock-down
-- Moved the schema into `supabase/migrations/` and added `20261214000000_phase0_security.sql` (profile role/premium lock, non-recursive team rules, private teams + join_team_by_code, function/view lock-down).
+- Moved the schema into `supabase/migrations/` and added `20261214043158_phase0_security.sql` (profile role/premium lock, non-recursive team rules, private teams + join_team_by_code, function/view lock-down).
 - Added generated DB types and `RoleRoute`. Removed self-service "Administrator" from onboarding.
 
 ### 2026-12-12: Netlify chosen as the live host

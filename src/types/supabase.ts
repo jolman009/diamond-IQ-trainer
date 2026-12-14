@@ -27,8 +27,16 @@ export type ScenarioProgressRow = Database['public']['Tables']['scenario_progres
 export type ScenarioProgressInsert = Database['public']['Tables']['scenario_progress']['Insert'];
 export type ScenarioProgressUpdate = Database['public']['Tables']['scenario_progress']['Update'];
 
-export type LeaderboardEntry = Database['public']['Views']['leaderboard_stats']['Row'];
-export type TeamLeaderboardEntry = Database['public']['Views']['team_leaderboard_stats']['Row'];
+// Postgres reports every materialized-view column as nullable, but these views
+// only join NOT NULL columns, so only display_name can really be null.
+type LeaderboardRow<T> = { [K in keyof T]-?: K extends 'display_name' ? T[K] : NonNullable<T[K]> };
+
+export type LeaderboardEntry = LeaderboardRow<
+  Database['public']['Views']['leaderboard_stats']['Row']
+>;
+export type TeamLeaderboardEntry = LeaderboardRow<
+  Database['public']['Views']['team_leaderboard_stats']['Row']
+>;
 
 export type Team = Database['public']['Tables']['teams']['Row'];
 export type TeamInsert = Database['public']['Tables']['teams']['Insert'];
