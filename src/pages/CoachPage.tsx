@@ -21,6 +21,7 @@ import {
 } from '@mui/material';
 import { Check, ClipboardList, Copy, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useActiveTeam } from '@/contexts/ActiveTeamContext';
 import {
   checkPremiumStatus,
   getMyPlayers,
@@ -50,6 +51,12 @@ export const CoachPage: React.FC = () => {
   const [isPremium, setIsPremium] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [copied, setCopied] = useState<string | null>(null);
+  const { activeTeam } = useActiveTeam();
+
+  // With several teams, follow the team switcher (if it points at a team you coach).
+  const focusTeam = teams.length > 1 ? teams.find((t) => t.team_id === activeTeam?.team_id) : undefined;
+  const shownTeams = focusTeam ? [focusTeam] : teams;
+  const shownPlayers = focusTeam ? players.filter((p) => p.team_name === focusTeam.team_name) : players;
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -88,6 +95,7 @@ export const CoachPage: React.FC = () => {
       </Stack>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
         Your teams, their join codes, and how your players are doing.
+        {focusTeam && ` Showing ${focusTeam.team_name}; switch teams in the menu.`}
       </Typography>
 
       {isLoading ? (
@@ -119,7 +127,7 @@ export const CoachPage: React.FC = () => {
               </CardContent>
             </Card>
           ) : (
-            teams.map((team) => {
+            shownTeams.map((team) => {
               const roster = rosters[team.team_id] ?? [];
               return (
                 <Card key={team.team_id}>
@@ -185,7 +193,7 @@ export const CoachPage: React.FC = () => {
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
                   Player progress
                 </Typography>
-                {players.length === 0 ? (
+                {shownPlayers.length === 0 ? (
                   <Typography variant="body2" color="textSecondary">
                     No players on your teams yet. Share a join code to get started.
                   </Typography>
@@ -202,7 +210,7 @@ export const CoachPage: React.FC = () => {
                         </TableRow>
                       </TableHead>
                       <TableBody>
-                        {players.map((p) => (
+                        {shownPlayers.map((p) => (
                           <TableRow key={`${p.player_id}-${p.team_name}`}>
                             <TableCell>{p.display_name || 'Unnamed'}</TableCell>
                             <TableCell>{p.team_name}</TableCell>
