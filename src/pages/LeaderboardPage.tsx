@@ -116,7 +116,7 @@ export const LeaderboardPage: React.FC = () => {
       const sorted = [...data].sort((a, b) => {
         switch (activeTab) {
           case 'accuracy':
-            return b.accuracy_pct - a.accuracy_pct;
+            return (b.accuracy_pct ?? 0) - (a.accuracy_pct ?? 0);
           case 'streaks':
             return b.best_streak - a.best_streak;
           case 'mastered':
@@ -460,9 +460,9 @@ export const LeaderboardPage: React.FC = () => {
                             fontWeight: 700,
                             color:
                               activeTab === 'accuracy'
-                                ? entry.accuracy_pct >= 80
+                                ? (entry.accuracy_pct ?? 0) >= 80
                                   ? 'success.main'
-                                  : entry.accuracy_pct < 50
+                                  : (entry.accuracy_pct ?? 0) < 50
                                   ? 'error.main'
                                   : 'warning.main'
                                 : 'text.primary',

@@ -10,7 +10,8 @@
     "lint": "eslint . --ext .ts,.tsx",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,json,css}\"",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "db:types": "npx supabase gen types typescript --project-id jvxjfsqufiicclyeokms --schema public > src/types/database.generated.ts && prettier --write src/types/database.generated.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.11.0",

@@ -12,7 +12,6 @@ import type {
   TeamMember,
   TeamMemberInsert,
   TeamJoinRequest,
-  TeamJoinRequestInsert,
   TeamLeaderboardEntry,
   UserTeam,
   TeamRole,
@@ -59,16 +58,14 @@ export async function createTeam(
 
   const teamData: TeamInsert = {
     name,
+    // Left blank on purpose: a database trigger fills in a unique 8-character code.
+    code: '',
     owner_id: ownerId,
     description: description || null,
     require_approval: requireApproval,
   };
 
-  const { data, error } = await supabase
-    .from('teams')
-    .insert(teamData)
-    .select()
-    .single();
+  const { data, error } = await supabase.from('teams').insert(teamData).select().single();
 
   if (error) {
     console.error('Error creating team:', error);
@@ -82,36 +79,12 @@ export async function createTeam(
 }
 
 /**
- * Get team by join code
- */
-export async function getTeamByCode(code: string): Promise<Team | null> {
-  if (!isSupabaseConfigured || !supabase) return null;
-
-  const { data, error } = await supabase
-    .from('teams')
-    .select('*')
-    .eq('code', code.toUpperCase())
-    .single();
-
-  if (error) {
-    console.error('Error fetching team by code:', error);
-    return null;
-  }
-
-  return data;
-}
-
-/**
  * Get team by ID
  */
 export async function getTeamById(teamId: string): Promise<Team | null> {
   if (!isSupabaseConfigured || !supabase) return null;
 
-  const { data, error } = await supabase
-    .from('teams')
-    .select('*')
-    .eq('id', teamId)
-    .single();
+  const { data, error } = await supabase.from('teams').select('*').eq('id', teamId).single();
 
   if (error) {
     console.error('Error fetching team:', error);
@@ -122,9 +95,10 @@ export async function getTeamById(teamId: string): Promise<Team | null> {
 }
 
 /**
- * Get all teams for a user
+ * Get all teams the signed-in user belongs to
+ * (uses get_my_teams, which always reads the caller's own id on the server).
  */
-export async function getUserTeams(userId: string, useCache = true): Promise<UserTeam[]> {
+export async function getUserTeams(_userId: string, useCache = true): Promise<UserTeam[]> {
   if (!isSupabaseConfigured || !supabase) return [];
 
   // Check cache
@@ -132,14 +106,14 @@ export async function getUserTeams(userId: string, useCache = true): Promise<Use
     return userTeamsCache.data;
   }
 
-  const { data, error } = await supabase.rpc('get_user_teams', { p_user_id: userId });
+  const { data, error } = await supabase.rpc('get_my_teams');
 
   if (error) {
     console.error('Error fetching user teams:', error);
     return [];
   }
 
-  const teams = (data || []) as UserTeam[];
+  const teams: UserTeam[] = data ?? [];
 
   // Update cache
   userTeamsCache = { data: teams, timestamp: Date.now() };
@@ -147,97 +121,57 @@ export async function getUserTeams(userId: string, useCache = true): Promise<Use
   return teams;
 }
 
+type JoinTeamStatus =
+  | 'joined'
+  | 'requested'
+  | 'already_member'
+  | 'already_requested'
+  | 'rejected'
+  | 'team_full'
+  | 'not_found';
+
+const JOIN_ERROR_MESSAGES: Record<Exclude<JoinTeamStatus, 'joined' | 'requested'>, string> = {
+  not_found: 'Team not found. Check the code and try again.',
+  already_member: 'You are already a member of this team',
+  already_requested: 'You already have a pending request to join this team',
+  rejected: 'Your request to join this team was previously rejected',
+  team_full: 'This team is full',
+};
+
 /**
- * Join a team by code
+ * Join a team by code.
+ * All the checks (code, capacity, approval) happen on the server in
+ * join_team_by_code, so players can't see or join teams any other way.
  */
 export async function joinTeam(
-  userId: string,
+  _userId: string,
   teamCode: string
 ): Promise<{ success: boolean; error: string | null; requiresApproval?: boolean }> {
   if (!isSupabaseConfigured || !supabase) {
     return { success: false, error: 'Supabase not configured' };
   }
 
-  // Find team by code
-  const team = await getTeamByCode(teamCode);
-  if (!team) {
-    return { success: false, error: 'Team not found. Check the code and try again.' };
-  }
-
-  // Check if already a member
-  const { data: existingMember } = await supabase
-    .from('team_members')
-    .select('id')
-    .eq('team_id', team.id)
-    .eq('user_id', userId)
-    .single();
-
-  if (existingMember) {
-    return { success: false, error: 'You are already a member of this team' };
-  }
-
-  // Check team capacity
-  const { count } = await supabase
-    .from('team_members')
-    .select('*', { count: 'exact', head: true })
-    .eq('team_id', team.id);
-
-  if (count !== null && count >= team.max_members) {
-    return { success: false, error: 'This team is full' };
-  }
-
-  // If team requires approval, create a join request
-  if (team.require_approval) {
-    // Check for existing pending request
-    const { data: existingRequest } = await supabase
-      .from('team_join_requests')
-      .select('id, status')
-      .eq('team_id', team.id)
-      .eq('user_id', userId)
-      .single();
-
-    if (existingRequest) {
-      if (existingRequest.status === 'pending') {
-        return { success: false, error: 'You already have a pending request to join this team' };
-      }
-      if (existingRequest.status === 'rejected') {
-        return { success: false, error: 'Your request to join this team was previously rejected' };
-      }
-    }
-
-    const requestData: TeamJoinRequestInsert = {
-      team_id: team.id,
-      user_id: userId,
-    };
-
-    const { error } = await supabase.from('team_join_requests').insert(requestData);
-
-    if (error) {
-      console.error('Error creating join request:', error);
-      return { success: false, error: error.message };
-    }
-
-    return { success: true, error: null, requiresApproval: true };
-  }
-
-  // Direct join (no approval required)
-  const memberData: TeamMemberInsert = {
-    team_id: team.id,
-    user_id: userId,
-    role: 'member',
-  };
-
-  const { error } = await supabase.from('team_members').insert(memberData);
+  const { data, error } = await supabase.rpc('join_team_by_code', { p_code: teamCode });
 
   if (error) {
     console.error('Error joining team:', error);
     return { success: false, error: error.message };
   }
 
-  // Invalidate cache
-  userTeamsCache = null;
+  const status = (data as { status?: JoinTeamStatus } | null)?.status;
 
-  return { success: true, error: null };
+  if (status === 'joined') {
+    userTeamsCache = null;
+    return { success: true, error: null };
+  }
+  if (status === 'requested') {
+    return { success: true, error: null, requiresApproval: true };
+  }
+
+  return {
+    success: false,
+    error: status ? JOIN_ERROR_MESSAGES[status] : 'Could not join team. Please try again.',
+  };
 }
 
 /**
@@ -254,7 +188,10 @@ export async function leaveTeam(
   // Check if user is the owner
   const team = await getTeamById(teamId);
   if (team && team.owner_id === userId) {
-    return { success: false, error: 'Team owners cannot leave. Transfer ownership or delete the team.' };
+    return {
+      success: false,
+      error: 'Team owners cannot leave. Transfer ownership or delete the team.',
+    };
   }
 
   const { error } = await supabase
@@ -304,7 +241,9 @@ export async function updateTeam(
 /**
  * Delete a team (owner only)
  */
-export async function deleteTeam(teamId: string): Promise<{ success: boolean; error: string | null }> {
+export async function deleteTeam(
+  teamId: string
+): Promise<{ success: boolean; error: string | null }> {
   if (!isSupabaseConfigured || !supabase) {
     return { success: false, error: 'Supabase not configured' };
   }
@@ -323,33 +262,25 @@ export async function deleteTeam(teamId: string): Promise<{ success: boolean; er
 }
 
 /**
- * Get team members
+ * Get team members with display names.
+ * Emails are only returned to team owners/admins (enforced on the server).
  */
-export async function getTeamMembers(teamId: string): Promise<(TeamMember & { email?: string; display_name?: string })[]> {
+export async function getTeamMembers(
+  teamId: string
+): Promise<(TeamMember & { email?: string; display_name?: string })[]> {
   if (!isSupabaseConfigured || !supabase) return [];
 
-  const { data, error } = await supabase
-    .from('team_members')
-    .select(`
-      *,
-      profiles:user_id (
-        email,
-        display_name
-      )
-    `)
-    .eq('team_id', teamId)
-    .order('joined_at', { ascending: true });
+  const { data, error } = await supabase.rpc('get_team_roster', { p_team_id: teamId });
 
   if (error) {
     console.error('Error fetching team members:', error);
     return [];
   }
 
-  // Flatten the profile data
-  return (data || []).map((member) => ({
+  return (data ?? []).map((member) => ({
     ...member,
-    email: (member.profiles as { email?: string })?.email,
-    display_name: (member.profiles as { display_name?: string })?.display_name,
+    email: member.email ?? undefined,
+    display_name: member.display_name ?? undefined,
   }));
 }
 
@@ -416,33 +347,24 @@ export async function removeMember(
 }
 
 /**
- * Get pending join requests for a team (admin/owner only)
+ * Get pending join requests for a team (owner/admin only, enforced on the server)
  */
-export async function getJoinRequests(teamId: string): Promise<(TeamJoinRequest & { email?: string; display_name?: string })[]> {
+export async function getJoinRequests(
+  teamId: string
+): Promise<(TeamJoinRequest & { email?: string; display_name?: string })[]> {
   if (!isSupabaseConfigured || !supabase) return [];
 
-  const { data, error } = await supabase
-    .from('team_join_requests')
-    .select(`
-      *,
-      profiles:user_id (
-        email,
-        display_name
-      )
-    `)
-    .eq('team_id', teamId)
-    .eq('status', 'pending')
-    .order('requested_at', { ascending: true });
+  const { data, error } = await supabase.rpc('get_team_join_requests', { p_team_id: teamId });
 
   if (error) {
     console.error('Error fetching join requests:', error);
     return [];
   }
 
-  return (data || []).map((request) => ({
+  return (data ?? []).map((request) => ({
     ...request,
-    email: (request.profiles as { email?: string })?.email,
-    display_name: (request.profiles as { display_name?: string })?.display_name,
+    email: request.email ?? undefined,
+    display_name: request.display_name ?? undefined,
   }));
 }
 
@@ -492,24 +414,20 @@ export async function respondToJoinRequest(
 }
 
 /**
- * Get team leaderboard
+ * Get team leaderboard (members of that team only, enforced on the server)
  */
 export async function getTeamLeaderboard(teamId: string): Promise<TeamLeaderboardEntry[]> {
   if (!isSupabaseConfigured || !supabase) return [];
 
-  const { data, error } = await supabase
-    .from('team_leaderboard_stats')
-    .select('*')
-    .eq('team_id', teamId)
-    .order('accuracy_pct', { ascending: false })
-    .limit(50);
+  const { data, error } = await supabase.rpc('get_team_leaderboard', { p_team_id: teamId });
 
   if (error) {
     console.error('Error fetching team leaderboard:', error);
     return [];
   }
 
-  return data || [];
+  // See TeamLeaderboardEntry: only display_name can really be null.
+  return (data ?? []) as TeamLeaderboardEntry[];
 }
 
 /**

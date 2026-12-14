@@ -1,0 +1,544 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: '14.5';
+  };
+  public: {
+    Tables: {
+      drill_sessions: {
+        Row: {
+          best_streak: number;
+          created_at: string;
+          id: string;
+          scenarios_mastered: number;
+          total_attempts: number;
+          total_correct: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          best_streak?: number;
+          created_at?: string;
+          id?: string;
+          scenarios_mastered?: number;
+          total_attempts?: number;
+          total_correct?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          best_streak?: number;
+          created_at?: string;
+          id?: string;
+          scenarios_mastered?: number;
+          total_attempts?: number;
+          total_correct?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'drill_sessions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          avatar_url: string | null;
+          created_at: string;
+          display_name: string | null;
+          email: string;
+          id: string;
+          is_premium: boolean;
+          onboarding_completed: boolean;
+          organization: string | null;
+          role: Database['public']['Enums']['user_role'] | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          avatar_url?: string | null;
+          created_at?: string;
+          display_name?: string | null;
+          email: string;
+          id: string;
+          is_premium?: boolean;
+          onboarding_completed?: boolean;
+          organization?: string | null;
+          role?: Database['public']['Enums']['user_role'] | null;
+          updated_at?: string;
+        };
+        Update: {
+          avatar_url?: string | null;
+          created_at?: string;
+          display_name?: string | null;
+          email?: string;
+          id?: string;
+          is_premium?: boolean;
+          onboarding_completed?: boolean;
+          organization?: string | null;
+          role?: Database['public']['Enums']['user_role'] | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      scenario_progress: {
+        Row: {
+          correct: number;
+          created_at: string;
+          ease: number;
+          id: string;
+          incorrect: number;
+          interval_days: number;
+          last_answer: Database['public']['Enums']['answer_quality'] | null;
+          last_shown: string | null;
+          next_due: string;
+          partial: number;
+          repetitions: number;
+          scenario_id: string;
+          session_id: string;
+          timeouts: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          correct?: number;
+          created_at?: string;
+          ease?: number;
+          id?: string;
+          incorrect?: number;
+          interval_days?: number;
+          last_answer?: Database['public']['Enums']['answer_quality'] | null;
+          last_shown?: string | null;
+          next_due?: string;
+          partial?: number;
+          repetitions?: number;
+          scenario_id: string;
+          session_id: string;
+          timeouts?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          correct?: number;
+          created_at?: string;
+          ease?: number;
+          id?: string;
+          incorrect?: number;
+          interval_days?: number;
+          last_answer?: Database['public']['Enums']['answer_quality'] | null;
+          last_shown?: string | null;
+          next_due?: string;
+          partial?: number;
+          repetitions?: number;
+          scenario_id?: string;
+          session_id?: string;
+          timeouts?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'scenario_progress_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'drill_sessions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'scenario_progress_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      team_join_requests: {
+        Row: {
+          id: string;
+          requested_at: string;
+          responded_at: string | null;
+          status: string;
+          team_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          requested_at?: string;
+          responded_at?: string | null;
+          status?: string;
+          team_id: string;
+          user_id: string;
+        };
+        Update: {
+          id?: string;
+          requested_at?: string;
+          responded_at?: string | null;
+          status?: string;
+          team_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'team_join_requests_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'teams';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_join_requests_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      team_members: {
+        Row: {
+          id: string;
+          joined_at: string;
+          role: Database['public']['Enums']['team_role'];
+          team_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          joined_at?: string;
+          role?: Database['public']['Enums']['team_role'];
+          team_id: string;
+          user_id: string;
+        };
+        Update: {
+          id?: string;
+          joined_at?: string;
+          role?: Database['public']['Enums']['team_role'];
+          team_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'team_members_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'teams';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      teams: {
+        Row: {
+          code: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          max_members: number;
+          name: string;
+          owner_id: string;
+          require_approval: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          max_members?: number;
+          name: string;
+          owner_id: string;
+          require_approval?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          max_members?: number;
+          name?: string;
+          owner_id?: string;
+          require_approval?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'teams_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+    };
+    Views: {
+      leaderboard_stats: {
+        Row: {
+          accuracy_pct: number | null;
+          best_streak: number | null;
+          display_name: string | null;
+          scenarios_mastered: number | null;
+          total_attempts: number | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'drill_sessions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      team_leaderboard_stats: {
+        Row: {
+          accuracy_pct: number | null;
+          best_streak: number | null;
+          display_name: string | null;
+          joined_at: string | null;
+          role: Database['public']['Enums']['team_role'] | null;
+          scenarios_mastered: number | null;
+          team_id: string | null;
+          total_attempts: number | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'drill_sessions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'team_members_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'teams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+    };
+    Functions: {
+      generate_team_code: { Args: Record<PropertyKey, never>; Returns: string };
+      get_my_players: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          accuracy_pct: number;
+          display_name: string;
+          player_id: string;
+          scenarios_mastered: number;
+          team_name: string;
+          total_attempts: number;
+        }[];
+      };
+      get_my_teams: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          member_count: number;
+          owner_name: string;
+          team_code: string;
+          team_id: string;
+          team_name: string;
+          user_role: Database['public']['Enums']['team_role'];
+        }[];
+      };
+      get_team_join_requests: {
+        Args: { p_team_id: string };
+        Returns: {
+          display_name: string;
+          email: string;
+          id: string;
+          requested_at: string;
+          responded_at: string;
+          status: string;
+          team_id: string;
+          user_id: string;
+        }[];
+      };
+      get_team_leaderboard: {
+        Args: { p_team_id: string };
+        Returns: {
+          accuracy_pct: number | null;
+          best_streak: number | null;
+          display_name: string | null;
+          joined_at: string | null;
+          role: Database['public']['Enums']['team_role'] | null;
+          scenarios_mastered: number | null;
+          team_id: string | null;
+          total_attempts: number | null;
+          user_id: string | null;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'team_leaderboard_stats';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      get_team_roster: {
+        Args: { p_team_id: string };
+        Returns: {
+          display_name: string;
+          email: string;
+          id: string;
+          joined_at: string;
+          role: Database['public']['Enums']['team_role'];
+          team_id: string;
+          user_id: string;
+        }[];
+      };
+      join_team_by_code: { Args: { p_code: string }; Returns: Json };
+      refresh_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
+      refresh_team_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
+    };
+    Enums: {
+      answer_quality: 'best' | 'ok' | 'bad' | 'timeout';
+      team_role: 'owner' | 'admin' | 'member';
+      user_role: 'player' | 'coach' | 'admin';
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema['Tables']
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema['Tables']
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema['Enums']
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema['CompositeTypes']
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      answer_quality: ['best', 'ok', 'bad', 'timeout'],
+      team_role: ['owner', 'admin', 'member'],
+      user_role: ['player', 'coach', 'admin'],
+    },
+  },
+} as const;

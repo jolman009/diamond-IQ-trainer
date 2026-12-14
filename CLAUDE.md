@@ -91,7 +91,12 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 
 ## Database
 
-SQL schemas in repo root: `supabase-schema.sql` (core tables), `supabase-schema-roles.sql` (RLS policies), `supabase-schema-teams.sql` (team feature).
+Schema lives in `supabase/migrations/` (Supabase CLI format). `20260610000000_baseline.sql` is the original schema (formerly the three `supabase-schema*.sql` root files); later files change it. See `supabase/README.md` for the workflow.
+
+- Never edit an applied migration; add a new one (`supabase migration new <name>`).
+- After a schema change, regenerate types with `pnpm db:types` (writes `src/types/database.generated.ts`; `src/types/supabase.ts` holds friendly aliases).
+- Security model: users cannot change their own `is_premium`, `role` (except picking player/coach once at onboarding) or `email` (trigger `private.guard_profile_update`). RLS helper functions live in the `private` schema. Teams are visible to members only; join via `join_team_by_code()`; read rosters/requests/team leaderboard via `get_team_roster()`, `get_team_join_requests()`, `get_team_leaderboard()`.
+- `RoleRoute` (`components/RoleRoute.tsx`) limits pages by profile role; admins pass every check.
 
 ## Deployment
 
@@ -112,6 +117,10 @@ SQL schemas in repo root: `supabase-schema.sql` (core tables), `supabase-schema-
 - Updated Vercel env vars and redeployed. (Correction, 2026-12-12: the Vercel project touched here, `diamond-ai-performance`, is a different project, not this app. Netlify is this app's host.)
 - Old project `ppmcemxesjmxclvicile` still exists as INACTIVE and can be deleted from the Supabase dashboard.
 - Also in this session: ran `pnpm install` (node_modules were missing), created `CLAUDE.md`.
+
+### 2026-12-14: Phase 0 security lock-down
+- Moved the schema into `supabase/migrations/` and added `20261214043158_phase0_security.sql` (profile role/premium lock, non-recursive team rules, private teams + join_team_by_code, function/view lock-down).
+- Added generated DB types and `RoleRoute`. Removed self-service "Administrator" from onboarding.
 
 ### 2026-12-12: Netlify chosen as the live host
 - Confirmed Netlify (`diamondiq.netlify.app`) is this app's only live site. The earlier Vercel references were wrong: `diamond-ai-performance` is a separate project.
