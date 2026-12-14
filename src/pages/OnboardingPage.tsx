@@ -13,7 +13,7 @@ import {
   Alert,
   CircularProgress,
 } from '@mui/material';
-import { User, Shield, Users, Sparkles } from 'lucide-react';
+import { User, Users, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { completeOnboarding } from '@/services/profileService';
 import { DiamondIQLogo } from '@/components/DiamondIQLogo';
@@ -26,6 +26,8 @@ interface RoleOption {
   icon: React.ReactNode;
 }
 
+// Administrator isn't offered here: admin access is granted by Diamond IQ,
+// and the database refuses a self-chosen admin role.
 const roleOptions: RoleOption[] = [
   {
     value: 'player',
@@ -39,12 +41,6 @@ const roleOptions: RoleOption[] = [
     description: 'I want to train my team and track their progress',
     icon: <Users size={24} />,
   },
-  {
-    value: 'admin',
-    label: 'Administrator',
-    description: 'I manage teams and oversee training programs',
-    icon: <Shield size={24} />,
-  },
 ];
 
 export const OnboardingPage: React.FC = () => {
@@ -56,10 +52,7 @@ export const OnboardingPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleRoleChange = (
-    _: React.MouseEvent<HTMLElement>,
-    newRole: UserRole | null
-  ) => {
+  const handleRoleChange = (_: React.MouseEvent<HTMLElement>, newRole: UserRole | null) => {
     if (newRole) {
       setRole(newRole);
     }
