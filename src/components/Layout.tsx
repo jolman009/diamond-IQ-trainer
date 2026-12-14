@@ -10,9 +10,11 @@ import {
   Users,
   Shield,
   ClipboardList,
+  Building2,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { DiamondIQLogo } from './DiamondIQLogo';
+import { TeamSwitcher } from './TeamSwitcher';
 import { MigrationPrompt } from './MigrationPrompt';
 import { useAuth } from '@/contexts/AuthContext';
 import { shouldPromptMigration } from '@/services/migrationService';
@@ -62,7 +64,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const roleItems = [
     ...(role === 'admin' ? [{ name: 'Admin', path: '/admin', icon: Shield }] : []),
     ...(role === 'coach' || role === 'admin'
-      ? [{ name: 'Coach', path: '/coach', icon: ClipboardList }]
+      ? [
+          { name: 'Coach', path: '/coach', icon: ClipboardList },
+          { name: 'Club', path: '/club', icon: Building2 },
+        ]
       : []),
   ];
 
@@ -129,6 +134,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               <div className="mt-2">
                 <RoleBadge role={user.role} />
               </div>
+              {isSupabaseConfigured && <TeamSwitcher className="mt-3" />}
               <button
                 onClick={handleLogout}
                 className="flex items-center space-x-2 mt-3 text-sm text-gray-400 hover:text-white transition-colors"
@@ -217,6 +223,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   <div className="mt-2">
                     <RoleBadge role={user.role} />
                   </div>
+                  {isSupabaseConfigured && <TeamSwitcher className="mt-3" />}
                   {isSupabaseConfigured &&
                     roleItems.map((item) => {
                       const Icon = item.icon;

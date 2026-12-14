@@ -35,6 +35,7 @@ import {
   LeaderboardSortField,
 } from '@/services/leaderboardService';
 import { getUserTeams, getTeamLeaderboard } from '@/services/teamService';
+import { useActiveTeam } from '@/contexts/ActiveTeamContext';
 
 type TabValue = 'accuracy' | 'streaks' | 'mastered';
 type ViewMode = 'global' | 'teams';
@@ -61,6 +62,7 @@ export const LeaderboardPage: React.FC = () => {
   const [userTeams, setUserTeams] = useState<UserTeam[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
   const [teamsLoading, setTeamsLoading] = useState(false);
+  const { activeTeam, setActiveTeamId } = useActiveTeam();
 
   // Load user teams on mount
   useEffect(() => {
@@ -69,8 +71,10 @@ export const LeaderboardPage: React.FC = () => {
       setTeamsLoading(true);
       const teams = await getUserTeams(user.id);
       setUserTeams(teams);
-      if (teams.length > 0 && !selectedTeamId && teams[0]) {
-        setSelectedTeamId(teams[0].team_id);
+      // Start on the team picked in the team switcher.
+      const preferred = teams.find((t) => t.team_id === activeTeam?.team_id) ?? teams[0];
+      if (preferred && !selectedTeamId) {
+        setSelectedTeamId(preferred.team_id);
       }
       setTeamsLoading(false);
     };
@@ -267,7 +271,10 @@ export const LeaderboardPage: React.FC = () => {
               <Select
                 value={selectedTeamId}
                 label="Select Team"
-                onChange={(e) => setSelectedTeamId(e.target.value)}
+                onChange={(e) => {
+                  setSelectedTeamId(e.target.value);
+                  setActiveTeamId(e.target.value);
+                }}
               >
                 {userTeams.map((team) => (
                   <MenuItem key={team.team_id} value={team.team_id}>

@@ -7,6 +7,7 @@ This folder holds the database for Diamond IQ as code.
   - `20261214043158_phase0_security.sql` – Phase 0 security lock-down.
   - `20261214070900_admin_functions.sql` – admin-only functions for the Admin page.
   - `20261214072019_team_owner_can_view.sql` – team owners can see the team they just created.
+  - `20261214074526_club_accounts.sql` – clubs that hold several teams, club roles, invite links and email invites.
   - `20261214074554_lock_leaderboard_stats.sql` – players can't edit their own leaderboard numbers.
 - `config.jsonc` – settings for running Supabase locally with the CLI (optional).
 

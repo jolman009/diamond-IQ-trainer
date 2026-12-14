@@ -50,6 +50,154 @@ export type Database = {
           },
         ];
       };
+      invites: {
+        Row: {
+          accepted_at: string | null;
+          accepted_by: string | null;
+          created_at: string;
+          email: string | null;
+          expires_at: string;
+          id: string;
+          invited_by: string;
+          organization_id: string;
+          revoked_at: string | null;
+          role: Database['public']['Enums']['club_role'];
+          team_id: string | null;
+          token: string;
+          use_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          accepted_by?: string | null;
+          created_at?: string;
+          email?: string | null;
+          expires_at?: string;
+          id?: string;
+          invited_by: string;
+          organization_id: string;
+          revoked_at?: string | null;
+          role: Database['public']['Enums']['club_role'];
+          team_id?: string | null;
+          token: string;
+          use_count?: number;
+        };
+        Update: {
+          accepted_at?: string | null;
+          accepted_by?: string | null;
+          created_at?: string;
+          email?: string | null;
+          expires_at?: string;
+          id?: string;
+          invited_by?: string;
+          organization_id?: string;
+          revoked_at?: string | null;
+          role?: Database['public']['Enums']['club_role'];
+          team_id?: string | null;
+          token?: string;
+          use_count?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'invites_accepted_by_fkey';
+            columns: ['accepted_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invites_invited_by_fkey';
+            columns: ['invited_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invites_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invites_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'teams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      organization_members: {
+        Row: {
+          joined_at: string;
+          organization_id: string;
+          role: Database['public']['Enums']['club_role'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          joined_at?: string;
+          organization_id: string;
+          role?: Database['public']['Enums']['club_role'];
+          user_id: string;
+        };
+        Update: {
+          joined_at?: string;
+          organization_id?: string;
+          role?: Database['public']['Enums']['club_role'];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organization_members_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'organization_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      organizations: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          owner_id: string;
+          sport: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          owner_id: string;
+          sport?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          owner_id?: string;
+          sport?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'organizations_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
@@ -252,10 +400,13 @@ export type Database = {
           created_at: string;
           description: string | null;
           id: string;
+          level: string | null;
           max_members: number;
           name: string;
+          organization_id: string | null;
           owner_id: string;
           require_approval: boolean;
+          season: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -264,10 +415,13 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           id?: string;
+          level?: string | null;
           max_members?: number;
           name: string;
+          organization_id?: string | null;
           owner_id: string;
           require_approval?: boolean;
+          season?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -275,13 +429,23 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           id?: string;
+          level?: string | null;
           max_members?: number;
           name?: string;
+          organization_id?: string | null;
           owner_id?: string;
           require_approval?: boolean;
+          season?: string | null;
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'teams_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'teams_owner_id_fkey';
             columns: ['owner_id'];
@@ -345,6 +509,7 @@ export type Database = {
       };
     };
     Functions: {
+      accept_invite: { Args: { p_token: string }; Returns: Json };
       admin_list_teams: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -378,7 +543,61 @@ export type Database = {
         Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
         Returns: undefined;
       };
+      create_club: { Args: { p_name: string; p_sport?: string }; Returns: string };
+      create_club_team: {
+        Args: { p_level?: string; p_name: string; p_org_id: string; p_season?: string };
+        Returns: string;
+      };
+      create_invite: {
+        Args: {
+          p_email?: string;
+          p_org_id: string;
+          p_role: Database['public']['Enums']['club_role'];
+          p_team_id: string;
+        };
+        Returns: {
+          expires_at: string;
+          invite_id: string;
+          token: string;
+        }[];
+      };
       generate_team_code: { Args: Record<PropertyKey, never>; Returns: string };
+      get_club_members: {
+        Args: { p_org_id: string };
+        Returns: {
+          display_name: string;
+          email: string;
+          joined_at: string;
+          role: Database['public']['Enums']['club_role'];
+          team_names: string;
+          user_id: string;
+        }[];
+      };
+      get_club_teams: {
+        Args: { p_org_id: string };
+        Returns: {
+          coach_names: string;
+          level: string;
+          my_team_role: Database['public']['Enums']['team_role'];
+          player_count: number;
+          season: string;
+          team_code: string;
+          team_id: string;
+          team_name: string;
+        }[];
+      };
+      get_invite: { Args: { p_token: string }; Returns: Json };
+      get_my_clubs: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          club_id: string;
+          club_name: string;
+          member_count: number;
+          my_role: Database['public']['Enums']['club_role'];
+          sport: string;
+          team_count: number;
+        }[];
+      };
       get_my_players: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -447,11 +666,37 @@ export type Database = {
         }[];
       };
       join_team_by_code: { Args: { p_code: string }; Returns: Json };
+      list_club_invites: {
+        Args: { p_org_id: string };
+        Returns: {
+          created_at: string;
+          email: string;
+          expires_at: string;
+          invite_id: string;
+          invited_by_name: string;
+          role: Database['public']['Enums']['club_role'];
+          team_id: string;
+          team_name: string;
+          token: string;
+          use_count: number;
+        }[];
+      };
       refresh_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
       refresh_team_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
+      remove_club_member: { Args: { p_org_id: string; p_user_id: string }; Returns: undefined };
+      revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
+      set_club_member_role: {
+        Args: {
+          p_org_id: string;
+          p_role: Database['public']['Enums']['club_role'];
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
     };
     Enums: {
       answer_quality: 'best' | 'ok' | 'bad' | 'timeout';
+      club_role: 'admin' | 'coach' | 'player';
       team_role: 'owner' | 'admin' | 'member';
       user_role: 'player' | 'coach' | 'admin';
     };
@@ -570,6 +815,7 @@ export const Constants = {
   public: {
     Enums: {
       answer_quality: ['best', 'ok', 'bad', 'timeout'],
+      club_role: ['admin', 'coach', 'player'],
       team_role: ['owner', 'admin', 'member'],
       user_role: ['player', 'coach', 'admin'],
     },

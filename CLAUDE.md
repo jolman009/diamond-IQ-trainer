@@ -30,7 +30,8 @@ npx jest src/utils/__tests__/drillEngine.test.ts  # Run a single test file
 - **Onboarding**: `/onboarding` — protected but skips onboarding-complete check
 - **Role home**: `/` — `RoleHome` sends players to `/scenarios`, coaches to `/coach`, admins to `/admin`
 - **Protected with Layout**: `/scenarios`, `/drill`, `/progress`, `/leaderboard`, `/teams` — wrapped in `ProtectedRoute > Layout` (sidebar + nav)
-- **Role-limited**: `/coach` (coach, admin) and `/admin` (admin) — wrapped in `ProtectedRoute > RoleRoute > Layout`. Admin actions go through `admin_*` database functions that re-check the role server-side.
+- **Invite links**: `/join/:token` — public; signed-out visitors are sent to sign in and the invite is remembered (`RoleHome` brings them back)
+- **Role-limited**: `/coach` and `/club` (coach, admin) and `/admin` (admin) — wrapped in `ProtectedRoute > RoleRoute > Layout`. Admin actions go through `admin_*` database functions that re-check the role server-side.
 
 `ProtectedRoute` checks auth state from `AuthContext`, redirects unauthenticated users to `/welcome`, and redirects users who haven't completed onboarding to `/onboarding`.
 
@@ -98,6 +99,8 @@ Schema lives in `supabase/migrations/` (Supabase CLI format). `20260610000000_ba
 - Never edit an applied migration; add a new one (`supabase migration new <name>`).
 - After a schema change, regenerate types with `pnpm db:types` (writes `src/types/database.generated.ts`; `src/types/supabase.ts` holds friendly aliases).
 - Security model: users cannot change their own `is_premium`, `role` (except picking player/coach once at onboarding) or `email` (trigger `private.guard_profile_update`). RLS helper functions live in the `private` schema. Teams are visible to members only; join via `join_team_by_code()`; read rosters/requests/team leaderboard via `get_team_roster()`, `get_team_join_requests()`, `get_team_leaderboard()`.
+- Clubs: `organizations` (a club) → `teams.organization_id`; `organization_members` holds club roles (admin/coach/player). Club admins count as admins of every team in their club (`private.is_team_admin`). All club writes go through functions (`create_club`, `create_club_team`, `create_invite`, `accept_invite`, ...) used by `clubService`. Invites: no email = reusable link until it expires (14 days); with email = that address only, once. Email invites open the sender's own email app (mailto); the app sends no email itself.
+- Active team: `ActiveTeamContext` + `TeamSwitcher` (sidebar / mobile Account menu); Coach and Leaderboard pages follow it.
 - Leaderboard numbers: `drill_sessions` totals are computed by the database from `scenario_progress` (app-sent totals are ignored); `scenario_progress` counters can only grow at a believable rate (max 25 per save); `best_streak` is capped at total correct (triggers `private.guard_drill_session`, `private.guard_scenario_progress`).
 - `RoleRoute` (`components/RoleRoute.tsx`) limits pages by profile role; admins pass every check.
 

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { initializeScenarioData } from '@/utils/initializeScenarioData';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { ActiveTeamProvider } from '@/contexts/ActiveTeamContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { RoleRoute } from '@/components/RoleRoute';
 import { RoleHome } from '@/components/RoleHome';
@@ -17,6 +18,8 @@ import { TeamsPage } from '@/pages/TeamsPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { AdminPage } from '@/pages/AdminPage';
 import { CoachPage } from '@/pages/CoachPage';
+import { ClubPage } from '@/pages/ClubPage';
+import { JoinPage } from '@/pages/JoinPage';
 
 function App(): JSX.Element {
   useEffect(() => {
@@ -29,107 +32,123 @@ function App(): JSX.Element {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          {/* Public routes - no sidebar */}
-          <Route path="/welcome" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/preview" element={<ScenarioPreviewPage />} />
+        <ActiveTeamProvider>
+          <Routes>
+            {/* Public routes - no sidebar */}
+            <Route path="/welcome" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/preview" element={<ScenarioPreviewPage />} />
+            {/* Invite links: works signed out too (remembers the invite until sign-in) */}
+            <Route path="/join/:token" element={<JoinPage />} />
 
-          {/* Onboarding - protected but skip onboarding check */}
-          <Route
-            path="/onboarding"
-            element={
-              <ProtectedRoute skipOnboardingCheck>
-                <OnboardingPage />
-              </ProtectedRoute>
-            }
-          />
+            {/* Onboarding - protected but skip onboarding check */}
+            <Route
+              path="/onboarding"
+              element={
+                <ProtectedRoute skipOnboardingCheck>
+                  <OnboardingPage />
+                </ProtectedRoute>
+              }
+            />
 
-          {/* Protected routes - with sidebar layout */}
-          <Route
-            path="/drill"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <AdaptiveDrillPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/progress"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <ProgressPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          {/* "/" sends each role to its own starting page */}
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <RoleHome />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/scenarios"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <ScenarioSelectPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/coach"
-            element={
-              <ProtectedRoute>
-                <RoleRoute allow={['coach']}>
+            {/* Protected routes - with sidebar layout */}
+            <Route
+              path="/drill"
+              element={
+                <ProtectedRoute>
                   <Layout>
-                    <CoachPage />
+                    <AdaptiveDrillPage />
                   </Layout>
-                </RoleRoute>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute>
-                <RoleRoute allow={['admin']}>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/progress"
+              element={
+                <ProtectedRoute>
                   <Layout>
-                    <AdminPage />
+                    <ProgressPage />
                   </Layout>
-                </RoleRoute>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/leaderboard"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <LeaderboardPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teams"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <TeamsPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
+                </ProtectedRoute>
+              }
+            />
+            {/* "/" sends each role to its own starting page */}
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <RoleHome />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/scenarios"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <ScenarioSelectPage />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/coach"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute allow={['coach']}>
+                    <Layout>
+                      <CoachPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/club"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute allow={['coach']}>
+                    <Layout>
+                      <ClubPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute allow={['admin']}>
+                    <Layout>
+                      <AdminPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/leaderboard"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <LeaderboardPage />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/teams"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <TeamsPage />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </ActiveTeamProvider>
       </AuthProvider>
     </BrowserRouter>
   );
