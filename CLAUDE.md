@@ -123,7 +123,7 @@ Schema lives in `supabase/migrations/` (Supabase CLI format). `20260610000000_ba
 ### 2026-12-14: Phase 0 security lock-down
 - Moved the schema into `supabase/migrations/` and added `20261214043158_phase0_security.sql` (profile role/premium lock, non-recursive team rules, private teams + join_team_by_code, function/view lock-down).
 - Added generated DB types and `RoleRoute`. Removed self-service "Administrator" from onboarding.
-- Added role pages: role badge in sidebar/header, `/admin` (users + teams, change role/premium via `admin_*` functions, migration `20261214060000_admin_functions.sql`), `/coach` (teams, join codes, rosters, player progress). Scenario browser moved from `/` to `/scenarios`.
+- Added role pages: role badge in sidebar/header, `/admin` (users + teams, change role/premium via `admin_*` functions, migration `20261214070900_admin_functions.sql`), `/coach` (teams, join codes, rosters, player progress). Scenario browser moved from `/` to `/scenarios`.
 
 ### 2026-12-12: Netlify chosen as the live host
 - Confirmed Netlify (`diamondiq.netlify.app`) is this app's only live site. The earlier Vercel references were wrong: `diamond-ai-performance` is a separate project.
