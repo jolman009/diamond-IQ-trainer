@@ -6,6 +6,7 @@
 
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import type {
+  Database,
   Team,
   TeamInsert,
   TeamUpdate,
@@ -448,4 +449,23 @@ export async function refreshTeamLeaderboard(): Promise<void> {
  */
 export function clearTeamsCache(): void {
   userTeamsCache = null;
+}
+
+export type CoachedPlayer = Database['public']['Functions']['get_my_players']['Returns'][number];
+
+/**
+ * Progress for every player on the teams the signed-in user owns or helps run
+ * (uses the caller's own id on the server).
+ */
+export async function getMyPlayers(): Promise<CoachedPlayer[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+
+  const { data, error } = await supabase.rpc('get_my_players');
+
+  if (error) {
+    console.error('Error fetching players:', error);
+    return [];
+  }
+
+  return data ?? [];
 }

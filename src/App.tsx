@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { initializeScenarioData } from '@/utils/initializeScenarioData';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { RoleRoute } from '@/components/RoleRoute';
+import { RoleHome } from '@/components/RoleHome';
 import { Layout } from '@/components/Layout';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -13,6 +15,8 @@ import { ProgressPage } from '@/pages/ProgressPage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { TeamsPage } from '@/pages/TeamsPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
+import { AdminPage } from '@/pages/AdminPage';
+import { CoachPage } from '@/pages/CoachPage';
 
 function App(): JSX.Element {
   useEffect(() => {
@@ -62,13 +66,46 @@ function App(): JSX.Element {
               </ProtectedRoute>
             }
           />
+          {/* "/" sends each role to its own starting page */}
           <Route
             path="/"
+            element={
+              <ProtectedRoute>
+                <RoleHome />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/scenarios"
             element={
               <ProtectedRoute>
                 <Layout>
                   <ScenarioSelectPage />
                 </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/coach"
+            element={
+              <ProtectedRoute>
+                <RoleRoute allow={['coach']}>
+                  <Layout>
+                    <CoachPage />
+                  </Layout>
+                </RoleRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <RoleRoute allow={['admin']}>
+                  <Layout>
+                    <AdminPage />
+                  </Layout>
+                </RoleRoute>
               </ProtectedRoute>
             }
           />

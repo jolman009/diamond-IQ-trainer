@@ -616,7 +616,7 @@ export const ProgressPage: React.FC = () => {
           Start IQ Training
         </Button>
         {weakAreas.length > 0 && (
-          <Button variant="outlined" color="warning" onClick={() => navigate('/')}>
+          <Button variant="outlined" color="warning" onClick={() => navigate('/scenarios')}>
             Practice Weak Areas
           </Button>
         )}
