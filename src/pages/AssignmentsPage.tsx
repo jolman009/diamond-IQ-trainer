@@ -16,23 +16,61 @@ import { ClipboardCheck, Users } from 'lucide-react';
 import { dueLabel, getMyAssignments, type MyAssignment } from '@/services/assignmentService';
 import { tendencyLabel } from '@/data/scoutingTendencies';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { useAuth } from '@/contexts/AuthContext';
+import { useActiveTeam } from '@/contexts/ActiveTeamContext';
+import { CoachAssignmentsDashboard } from '@/components/coach/CoachAssignmentsDashboard';
 
 /**
- * Player's Assignments page: quizzes and practice sets their coaches gave
- * them, with how far they've got in each.
+ * Assignments page.
+ *
+ * Coaches and admins see a results dashboard for the team they coach.
+ * Players see the quizzes and practice sets their coaches gave them, with how
+ * far they've got in each. Assignments for a team you coach are never listed
+ * as something for you to take.
  */
 export const AssignmentsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isCoach = user?.role === 'coach' || user?.role === 'admin';
+
+  if (isCoach && isSupabaseConfigured) {
+    return (
+      <Box sx={{ maxWidth: 'lg', mx: 'auto' }}>
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
+          <ClipboardCheck size={24} />
+          <Typography variant="h5" sx={{ fontWeight: 600 }}>
+            Assignments
+          </Typography>
+        </Stack>
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
+          How your players are doing on the quizzes and practice sets you gave them.
+        </Typography>
+        <CoachAssignmentsDashboard />
+      </Box>
+    );
+  }
+
+  return <PlayerAssignments />;
+};
+
+const PlayerAssignments: React.FC = () => {
   const navigate = useNavigate();
-  const [assignments, setAssignments] = useState<MyAssignment[] | null>(null);
+  const { teams } = useActiveTeam();
+  const [all, setAll] = useState<MyAssignment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     void getMyAssignments().then((res) => {
-      setAssignments(res.assignments);
+      setAll(res.assignments);
       setError(res.error);
     });
   }, []);
+
+  // Only teams where you play, not teams you coach.
+  const coachedTeamIds = new Set(
+    teams.filter((t) => t.user_role === 'owner' || t.user_role === 'admin').map((t) => t.team_id)
+  );
+  const assignments = all?.filter((a) => !coachedTeamIds.has(a.team_id)) ?? null;
 
   const open = assignments?.filter((a) => a.answered_ids.length < a.scenario_ids.length) ?? [];
   const done = assignments?.filter((a) => a.answered_ids.length >= a.scenario_ids.length) ?? [];

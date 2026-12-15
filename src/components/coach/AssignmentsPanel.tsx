@@ -216,7 +216,7 @@ export const AssignmentsPanel: React.FC<Props> = ({ teamId, teamName }) => {
   );
 };
 
-const ResultsDialog: React.FC<{ assignment: TeamAssignment; onClose: () => void }> = ({
+export const ResultsDialog: React.FC<{ assignment: TeamAssignment; onClose: () => void }> = ({
   assignment,
   onClose,
 }) => {
