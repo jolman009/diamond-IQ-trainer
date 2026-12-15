@@ -9,6 +9,8 @@ This folder holds the database for Diamond IQ as code.
   - `20261214072019_team_owner_can_view.sql` – team owners can see the team they just created.
   - `20261214074526_club_accounts.sql` – clubs that hold several teams, club roles, invite links and email invites.
   - `20261214074554_lock_leaderboard_stats.sql` – players can't edit their own leaderboard numbers.
+  - `20261215054109_answer_history.sql` – every answer saved and graded by the database; coach dashboard functions.
+  - `20261215070000_coach_assignments.sql` – coach assignments (quizzes / practice sets, with opponent scouting).
 - `config.jsonc` – settings for running Supabase locally with the CLI (optional).
 
 Live project: **Diamond-IQ-Trainer-v2** (project ref `jvxjfsqufiicclyeokms`).

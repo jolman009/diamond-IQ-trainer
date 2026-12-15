@@ -20,6 +20,8 @@ import { AdminPage } from '@/pages/AdminPage';
 import { CoachPage } from '@/pages/CoachPage';
 import { ClubPage } from '@/pages/ClubPage';
 import { JoinPage } from '@/pages/JoinPage';
+import { AssignmentsPage } from '@/pages/AssignmentsPage';
+import { AssignmentPlayPage } from '@/pages/AssignmentPlayPage';
 
 function App(): JSX.Element {
   useEffect(() => {
@@ -124,6 +126,26 @@ function App(): JSX.Element {
                       <AdminPage />
                     </Layout>
                   </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/assignments"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <AssignmentsPage />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/assignments/:id"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <AssignmentPlayPage />
+                  </Layout>
                 </ProtectedRoute>
               }
             />

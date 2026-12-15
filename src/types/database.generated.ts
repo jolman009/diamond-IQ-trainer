@@ -8,9 +8,71 @@ export type Database = {
   };
   public: {
     Tables: {
+      assignments: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          due_at: string | null;
+          id: string;
+          mode: string;
+          note: string | null;
+          opponent: string | null;
+          scenario_ids: string[];
+          team_id: string;
+          tendencies: string[];
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          due_at?: string | null;
+          id?: string;
+          mode?: string;
+          note?: string | null;
+          opponent?: string | null;
+          scenario_ids: string[];
+          team_id: string;
+          tendencies?: string[];
+          title: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          due_at?: string | null;
+          id?: string;
+          mode?: string;
+          note?: string | null;
+          opponent?: string | null;
+          scenario_ids?: string[];
+          team_id?: string;
+          tendencies?: string[];
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'assignments_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'assignments_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'teams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       attempts: {
         Row: {
           answered_at: string;
+          assignment_id: string | null;
           category: string;
           choice_id: string | null;
           client_id: string;
@@ -25,6 +87,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           answered_at: string;
+          assignment_id?: string | null;
           category: string;
           choice_id?: string | null;
           client_id: string;
@@ -38,6 +101,7 @@ export type Database = {
         };
         Update: {
           answered_at?: string;
+          assignment_id?: string | null;
           category?: string;
           choice_id?: string | null;
           client_id?: string;
@@ -50,6 +114,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'attempts_assignment_id_fkey';
+            columns: ['assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'attempts_user_id_fkey';
             columns: ['user_id'];
@@ -600,6 +671,23 @@ export type Database = {
         };
         Returns: undefined;
       };
+      archive_assignment: {
+        Args: { p_assignment_id: string };
+        Returns: undefined;
+      };
+      create_assignment: {
+        Args: {
+          p_due_at?: string;
+          p_mode: string;
+          p_note?: string;
+          p_opponent?: string;
+          p_scenario_ids: string[];
+          p_team_id: string;
+          p_tendencies?: string[];
+          p_title: string;
+        };
+        Returns: string;
+      };
       create_club: {
         Args: { p_name: string; p_sport?: string };
         Returns: string;
@@ -627,6 +715,20 @@ export type Database = {
         }[];
       };
       generate_team_code: { Args: Record<PropertyKey, never>; Returns: string };
+      get_assignment_results: {
+        Args: { p_assignment_id: string };
+        Returns: {
+          answered: number;
+          bad: number;
+          best: number;
+          display_name: string;
+          last_answered_at: string;
+          ok: number;
+          timeouts: number;
+          total: number;
+          user_id: string;
+        }[];
+      };
       get_club_members: {
         Args: { p_org_id: string };
         Returns: {
@@ -652,6 +754,24 @@ export type Database = {
         }[];
       };
       get_invite: { Args: { p_token: string }; Returns: Json };
+      get_my_assignments: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          answered_ids: string[];
+          best: number;
+          created_at: string;
+          due_at: string;
+          id: string;
+          mode: string;
+          note: string;
+          opponent: string;
+          scenario_ids: string[];
+          team_id: string;
+          team_name: string;
+          tendencies: string[];
+          title: string;
+        }[];
+      };
       get_my_clubs: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -709,6 +829,23 @@ export type Database = {
           team_role: Database['public']['Enums']['team_role'];
           timeouts: number;
           user_id: string;
+        }[];
+      };
+      get_team_assignments: {
+        Args: { p_team_id: string };
+        Returns: {
+          created_at: string;
+          due_at: string;
+          id: string;
+          mode: string;
+          note: string;
+          opponent: string;
+          players: number;
+          players_finished: number;
+          players_started: number;
+          scenario_ids: string[];
+          tendencies: string[];
+          title: string;
         }[];
       };
       get_team_category_stats: {
@@ -844,7 +981,10 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  'public'
+>];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
@@ -865,8 +1005,10 @@ export type Tables<
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
-    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R

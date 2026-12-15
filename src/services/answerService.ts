@@ -25,6 +25,10 @@ export interface QueuedAnswer {
   choiceId: string | null;
   responseMs: number | null;
   answeredAt: string; // ISO time
+  /** 'quiz' for a timed coach quiz; drills and practice sets are 'drill'. */
+  mode?: 'drill' | 'quiz';
+  /** Set when the answer was given inside a coach's assignment. */
+  assignmentId?: string;
 }
 
 /** Statuses after which an answer should leave the queue. */
@@ -98,7 +102,8 @@ export async function flushAnswers(userId: string): Promise<{ saved: number; wai
       choice_id: a.choiceId,
       response_ms: a.responseMs,
       answered_at: a.answeredAt,
-      mode: 'drill',
+      mode: a.mode ?? 'drill',
+      assignment_id: a.assignmentId ?? null,
     }));
 
     const { data, error } = await supabase.rpc('record_answers', {
