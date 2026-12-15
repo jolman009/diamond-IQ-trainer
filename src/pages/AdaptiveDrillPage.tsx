@@ -17,7 +17,7 @@ import {
   Snackbar,
 } from '@mui/material';
 import { Flame, Cloud, CloudOff } from 'lucide-react';
-import { DrillPlayer } from '@/components/DrillPlayer';
+import { DrillPlayer, type AnswerDetails } from '@/components/DrillPlayer';
 import { FilterPanel } from '@/components/FilterPanel';
 import { ScenarioV2, Sport, Level, Category, Position } from '@/types/scenario';
 import { ScenarioFilter, createEmptyFilter } from '@/types/scenarioFilter';
@@ -111,8 +111,15 @@ export const AdaptiveDrillPage: React.FC = () => {
   }, [filter, isInitializing]);
 
   const handleAnswer = useCallback(
-    (quality: 'best' | 'ok' | 'bad' | 'timeout') => {
+    (quality: 'best' | 'ok' | 'bad' | 'timeout', details: AnswerDetails) => {
       if (!currentScenario || !session) return;
+
+      // Save the answer to the answer history (the database checks it).
+      syncService.queueAnswer({
+        scenarioId: currentScenario.id,
+        choiceId: details.choiceId,
+        responseMs: details.responseMs,
+      });
 
       setIsLoading(true);
 
@@ -128,11 +135,10 @@ export const AdaptiveDrillPage: React.FC = () => {
           syncService.queueProgressUpdate(currentScenario.id, updatedProgress);
         }
 
-        // Check if best streak needs updating
+        // Track best streak locally (the database works out its own from saved answers)
         const stats = getDrillStats(filteredScenarios, session);
         if (session.bestStreak === undefined || stats.bestStreak > (session.bestStreak || 0)) {
           session.bestStreak = stats.bestStreak;
-          syncService.queueBestStreakUpdate(stats.bestStreak);
         }
 
         // Always save to localStorage immediately

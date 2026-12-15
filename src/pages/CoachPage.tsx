@@ -10,25 +10,14 @@ import {
   CircularProgress,
   IconButton,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Tooltip,
   Typography,
 } from '@mui/material';
 import { Check, ClipboardList, Copy, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useActiveTeam } from '@/contexts/ActiveTeamContext';
-import {
-  checkPremiumStatus,
-  getMyPlayers,
-  getTeamMembers,
-  getUserTeams,
-  type CoachedPlayer,
-} from '@/services/teamService';
+import { checkPremiumStatus, getTeamMembers, getUserTeams } from '@/services/teamService';
+import { TeamInsights } from '@/components/coach/TeamInsights';
 import type { UserTeam } from '@/types/supabase';
 
 interface RosterEntry {
@@ -40,14 +29,13 @@ interface RosterEntry {
 /**
  * Coach page (coaches and admins).
  * Shows the teams this coach runs, each team's join code and roster,
- * and how every player on those teams is doing.
+ * and the team dashboard built from every saved answer (TeamInsights).
  */
 export const CoachPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [teams, setTeams] = useState<UserTeam[]>([]);
   const [rosters, setRosters] = useState<Record<string, RosterEntry[]>>({});
-  const [players, setPlayers] = useState<CoachedPlayer[]>([]);
   const [isPremium, setIsPremium] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [copied, setCopied] = useState<string | null>(null);
@@ -56,21 +44,17 @@ export const CoachPage: React.FC = () => {
   // With several teams, follow the team switcher (if it points at a team you coach).
   const focusTeam = teams.length > 1 ? teams.find((t) => t.team_id === activeTeam?.team_id) : undefined;
   const shownTeams = focusTeam ? [focusTeam] : teams;
-  const shownPlayers = focusTeam ? players.filter((p) => p.team_name === focusTeam.team_name) : players;
+  // The dashboard shows one team at a time: the switcher's team, or the first one.
+  const dashboardTeam = focusTeam ?? teams[0];
 
   const load = useCallback(async () => {
     if (!user) return;
     setIsLoading(true);
-    const [allTeams, premium, playerStats] = await Promise.all([
-      getUserTeams(user.id, false),
-      checkPremiumStatus(user.id),
-      getMyPlayers(),
-    ]);
+    const [allTeams, premium] = await Promise.all([getUserTeams(user.id, false), checkPremiumStatus(user.id)]);
     const coached = allTeams.filter((t) => t.user_role === 'owner' || t.user_role === 'admin');
     const rosterLists = await Promise.all(coached.map((t) => getTeamMembers(t.team_id)));
     setTeams(coached);
     setRosters(Object.fromEntries(coached.map((t, i) => [t.team_id, rosterLists[i] ?? []])));
-    setPlayers(playerStats);
     setIsPremium(premium);
     setIsLoading(false);
   }, [user]);
@@ -94,8 +78,8 @@ export const CoachPage: React.FC = () => {
         </Typography>
       </Stack>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
-        Your teams, their join codes, and how your players are doing.
-        {focusTeam && ` Showing ${focusTeam.team_name}; switch teams in the menu.`}
+        Your teams, their join codes, and how your players are answering.
+        {teams.length > 1 && dashboardTeam && ` Showing ${dashboardTeam.team_name}; switch teams in the menu.`}
       </Typography>
 
       {isLoading ? (
@@ -187,45 +171,7 @@ export const CoachPage: React.FC = () => {
             })
           )}
 
-          {teams.length > 0 && (
-            <Card>
-              <CardContent>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                  Player progress
-                </Typography>
-                {shownPlayers.length === 0 ? (
-                  <Typography variant="body2" color="textSecondary">
-                    No players on your teams yet. Share a join code to get started.
-                  </Typography>
-                ) : (
-                  <TableContainer>
-                    <Table size="small">
-                      <TableHead>
-                        <TableRow>
-                          <TableCell>Player</TableCell>
-                          <TableCell>Team</TableCell>
-                          <TableCell align="right">Accuracy</TableCell>
-                          <TableCell align="right">Answers</TableCell>
-                          <TableCell align="right">Mastered</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {shownPlayers.map((p) => (
-                          <TableRow key={`${p.player_id}-${p.team_name}`}>
-                            <TableCell>{p.display_name || 'Unnamed'}</TableCell>
-                            <TableCell>{p.team_name}</TableCell>
-                            <TableCell align="right">{p.accuracy_pct ?? 0}%</TableCell>
-                            <TableCell align="right">{p.total_attempts ?? 0}</TableCell>
-                            <TableCell align="right">{p.scenarios_mastered ?? 0}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                )}
-              </CardContent>
-            </Card>
-          )}
+          {dashboardTeam && <TeamInsights teamId={dashboardTeam.team_id} teamName={dashboardTeam.team_name} />}
         </Stack>
       )}
     </Box>

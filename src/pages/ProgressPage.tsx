@@ -37,7 +37,7 @@ import {
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { DrillPlayer } from '@/components/DrillPlayer';
+import { DrillPlayer, type AnswerDetails } from '@/components/DrillPlayer';
 import { STARTER_DATASET } from '@/data/starterDataset';
 import { DrillSession, ScenarioProgress, AnswerQuality, createDrillSession } from '@/types/drillSession';
 import { applyResult } from '@/utils/drillEngine';
@@ -281,8 +281,14 @@ export const ProgressPage: React.FC = () => {
     setPracticeScenario(null);
   };
 
-  const handlePracticeAnswer = (quality: AnswerQuality) => {
+  const handlePracticeAnswer = (quality: AnswerQuality, details: AnswerDetails) => {
     if (!practiceScenario || !session) return;
+
+    syncService.queueAnswer({
+      scenarioId: practiceScenario.id,
+      choiceId: details.choiceId,
+      responseMs: details.responseMs,
+    });
 
     applyResult(session, practiceScenario.id, quality);
     session.updatedAt = Date.now();

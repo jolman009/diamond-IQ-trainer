@@ -96,12 +96,13 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   return (
     <div className="flex h-screen w-full bg-background text-white overflow-hidden">
       {/* Desktop Sidebar */}
-      <aside className="w-64 glass hidden md:flex flex-col border-r border-white/10">
+      {/* The sidebar scrolls on short windows so Sign Out is always reachable. */}
+      <aside className="w-64 shrink-0 glass hidden md:flex flex-col border-r border-white/10 overflow-y-auto">
         <Link to="/" className="px-6 pt-6 pb-2 flex items-center" aria-label="Diamond IQ home">
           <DiamondIQLogo variant="horizontal" height={56} />
         </Link>
 
-        <nav className="flex-1 px-4 py-6 space-y-2">
+        <nav className="flex-1 px-4 py-6 space-y-2 shrink-0">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
@@ -213,7 +214,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               className="fixed inset-0 z-40"
               onClick={() => setShowUserMenu(false)}
             />
-            <div className="absolute bottom-full left-0 right-0 mb-2 mx-4 glass-dark rounded-xl border border-white/10 p-4 z-50">
+            <div className="absolute bottom-full left-0 right-0 mb-2 mx-4 glass-dark rounded-xl border border-white/10 p-4 z-50 max-h-[70vh] overflow-y-auto">
               {user && (
                 <>
                   <p className="text-xs text-gray-400">Signed in as</p>

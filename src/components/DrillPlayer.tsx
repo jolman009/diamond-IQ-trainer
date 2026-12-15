@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Box,
   Card,
@@ -21,9 +21,32 @@ import { AnswerQuality } from '@/types/drillSession';
 import { BaseballField } from './BaseballField';
 import { playAnswerSound } from '@/utils/sounds';
 
+/** What was picked: the answer's id (null when time ran out) and how long it took. */
+export interface AnswerDetails {
+  choiceId: string | null;
+  responseMs: number;
+}
+
+type Choice = 'best' | 'ok' | 'bad';
+
+/** The three answers in a random order, so the right one isn't always on top. */
+function shuffledChoices(): Choice[] {
+  const order: Choice[] = ['best', 'ok', 'bad'];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const a = order[i];
+    const b = order[j];
+    if (a !== undefined && b !== undefined) {
+      order[i] = b;
+      order[j] = a;
+    }
+  }
+  return order;
+}
+
 interface DrillPlayerProps {
   scenario: ScenarioV2;
-  onAnswer: (quality: AnswerQuality) => void;
+  onAnswer: (quality: AnswerQuality, details: AnswerDetails) => void;
   isLoading?: boolean;
   currentStreak?: number;
 }
@@ -34,7 +57,7 @@ interface DrillPlayerProps {
  * Core rep loop UI that displays:
  * 1. Scenario question with context (runners, outs, level)
  * 2. Timer with pressure element (countdown optional)
- * 3. Three answer buttons (BEST, OK, BAD)
+ * 3. Three answer buttons (BEST, OK, BAD), shown in a random order
  * 4. Reveal phase showing correct answer + coaching cue
  * 5. Auto-advances to next scenario on answer
  *
@@ -55,6 +78,9 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
   const [isAnimating, setIsAnimating] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [practiceMode, setPracticeMode] = useState(false);
+  const [choiceOrder, setChoiceOrder] = useState<Choice[]>(shuffledChoices);
+  const shownAt = useRef(Date.now());
+  const answerDetails = useRef<AnswerDetails>({ choiceId: null, responseMs: 0 });
   const maxTime = 30; // seconds for pressure element
 
   // Timer logic - disabled in practice mode
@@ -81,10 +107,13 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
     setTimeElapsed(0);
     setIsAnimating(false);
     setIsPaused(false);
+    setChoiceOrder(shuffledChoices());
+    shownAt.current = Date.now();
   }, [scenario.id]);
 
   // Handler functions
-  const handleAnswerClick = (quality: AnswerQuality) => {
+  const handleAnswerClick = (quality: Choice) => {
+    answerDetails.current = { choiceId: scenario[quality].id, responseMs: Date.now() - shownAt.current };
     setSelectedQuality(quality);
     setPhase('revealing');
     setIsAnimating(true);
@@ -92,6 +121,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
   };
 
   const handleTimeout = () => {
+    answerDetails.current = { choiceId: null, responseMs: Date.now() - shownAt.current };
     setSelectedQuality('timeout');
     setPhase('revealing');
     setIsAnimating(true);
@@ -100,7 +130,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
 
   const handleNextScenario = useCallback(() => {
     if (!selectedQuality) return;
-    onAnswer(selectedQuality);
+    onAnswer(selectedQuality, answerDetails.current);
   }, [selectedQuality, onAnswer]);
 
   const handleReplay = useCallback(() => {
@@ -120,17 +150,16 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
       if (phase === 'answering' && !isPaused && !isLoading) {
         switch (event.key) {
           case '1':
-            event.preventDefault();
-            handleAnswerClick('best');
-            break;
           case '2':
-            event.preventDefault();
-            handleAnswerClick('ok');
+          case '3': {
+            // Number keys pick the answers in the order they are shown.
+            const choice = choiceOrder[Number(event.key) - 1];
+            if (choice) {
+              event.preventDefault();
+              handleAnswerClick(choice);
+            }
             break;
-          case '3':
-            event.preventDefault();
-            handleAnswerClick('bad');
-            break;
+          }
           case ' ': // Spacebar to pause/unpause
             event.preventDefault();
             setIsPaused((prev) => !prev);
@@ -157,7 +186,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [phase, isPaused, isLoading, handleNextScenario, handleReplay]);
+  }, [phase, isPaused, isLoading, handleNextScenario, handleReplay, choiceOrder]);
 
   // Get answer option based on quality
   const getAnswerOption = (quality: AnswerQuality) => {
@@ -361,39 +390,34 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
             {/* Answer Phase */}
             {phase === 'answering' && (
               <Stack spacing={{ xs: 1.5, md: 2 }}>
-                <Button
-                  variant="contained"
-                  color="success"
-                  size="large"
-                  fullWidth
-                  onClick={() => handleAnswerClick('best')}
-                  disabled={isLoading || isPaused}
-                  sx={{ py: { xs: 1.25, md: 1.5 }, fontWeight: 600, fontSize: { xs: '0.9rem', md: '1rem' } }}
-                >
-                  {scenario.best.label}
-                </Button>
-                <Button
-                  variant="contained"
-                  color="warning"
-                  size="large"
-                  fullWidth
-                  onClick={() => handleAnswerClick('ok')}
-                  disabled={isLoading || isPaused}
-                  sx={{ py: { xs: 1.25, md: 1.5 }, fontWeight: 600, fontSize: { xs: '0.9rem', md: '1rem' } }}
-                >
-                  {scenario.ok.label}
-                </Button>
-                <Button
-                  variant="contained"
-                  color="error"
-                  size="large"
-                  fullWidth
-                  onClick={() => handleAnswerClick('bad')}
-                  disabled={isLoading || isPaused}
-                  sx={{ py: { xs: 1.25, md: 1.5 }, fontWeight: 600, fontSize: { xs: '0.9rem', md: '1rem' } }}
-                >
-                  {scenario.bad.label}
-                </Button>
+                {choiceOrder.map((choice, index) => (
+                  <Button
+                    key={choice}
+                    variant="outlined"
+                    color="inherit"
+                    size="large"
+                    fullWidth
+                    onClick={() => handleAnswerClick(choice)}
+                    disabled={isLoading || isPaused}
+                    sx={{
+                      py: { xs: 1.25, md: 1.5 },
+                      fontWeight: 600,
+                      fontSize: { xs: '0.9rem', md: '1rem' },
+                      justifyContent: 'flex-start',
+                      textAlign: 'left',
+                      textTransform: 'none',
+                      gap: 1.5,
+                    }}
+                  >
+                    <Box
+                      component="span"
+                      sx={{ opacity: 0.6, fontWeight: 700, display: { xs: 'none', md: 'inline' } }}
+                    >
+                      {index + 1}
+                    </Box>
+                    {scenario[choice].label}
+                  </Button>
+                ))}
               </Stack>
             )}
 
