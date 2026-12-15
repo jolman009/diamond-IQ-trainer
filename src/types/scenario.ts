@@ -35,7 +35,28 @@ export const AnimationLocationEnum = z.enum([
   'backup-3b', 'backup-1b', // Behind the bases in foul territory (for backing up plays)
   'backup-rf-foul', // RF backup position: 20-30 ft behind 1B on foul line (bunt coverage)
   'backup-lf-foul', // LF backup position: 20-30 ft behind 3B on foul line (bunt coverage)
-  'backup-cf-shallow' // CF shallow backup position: behind 2B area (bunt coverage)
+  'backup-cf-shallow', // CF shallow backup position: behind 2B area (bunt coverage)
+  // Where a hit lands or is fielded in the outfield
+  'lf-front', 'cf-front', 'rf-front', // Single fielded in front of the outfielder
+  'shallow-lf', 'shallow-cf', 'shallow-rf', // Pop fly between the infield and outfield
+  'lf-corner', 'rf-corner', // Extra-base hit down the foul line
+  'lc-gap', 'rc-gap', // Extra-base hit in the gap
+  // Cutoff spots on a single: between the outfielder and the base named last
+  'cutoff-lf-2b', 'cutoff-cf-2b', 'cutoff-rf-2b',
+  'cutoff-cf-3b', 'cutoff-rf-3b',
+  'cutoff-lf-home', 'cutoff-cf-home', 'cutoff-rf-home',
+  // Relay (first player out) and trail (about 30 ft behind) spots on an extra-base hit
+  'relay-lf-line', 'relay-lc', 'relay-rc', 'relay-rf-line',
+  'trail-lf-line', 'trail-lc', 'trail-rc', 'trail-rf-line',
+  // Backing up throws and other fielders
+  'backup-home', // Behind the catcher
+  'backup-3b-deep', // Second backup behind third, deeper in foul ground
+  'backup-3b-home', // Foul ground between third and home: read the throw, then back up that base
+  'backup-2b-right', 'backup-2b-left', // Behind second base, on the right or left field side
+  'backup-cf-left', 'backup-cf-right', // Behind the center fielder
+  'backup-lc', 'backup-rc', // Behind the fielder chasing a ball in the gap
+  'mound-2b-mid', // Halfway between the mound and second base
+  'trail-1b', // Foul side of the first base line, following the batter-runner
 ]);
 export type AnimationLocation = z.infer<typeof AnimationLocationEnum>;
 
@@ -123,6 +144,10 @@ export const ScenarioV2Schema = z.object({
   // Outs and runners (to describe the situation)
   outs: z.number().min(0).max(2),
   runners: z.array(z.enum(['1b', '2b', '3b'])),
+
+  // Where the ball is hit, shown on the field before the player answers.
+  // Without it the ball is drawn at the scenario's position.
+  ballLocation: AnimationLocationEnum.optional(),
 
   // The decision/question to answer
   question: z.string().min(10, 'Question too short').max(300),

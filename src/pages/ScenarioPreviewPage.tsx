@@ -24,7 +24,13 @@ import {
 } from '@mui/material';
 import { Check, X, Search, RotateCcw, Eye } from 'lucide-react';
 import { STARTER_DATASET } from '@/data/starterDataset';
-import { ScenarioV2, AnswerOption, Position, AnswerAnimation } from '@/types/scenario';
+import {
+  ScenarioV2,
+  AnswerOption,
+  Position,
+  AnswerAnimation,
+  AnimationLocation,
+} from '@/types/scenario';
 import { BaseballField } from '@/components/BaseballField';
 
 type AnswerType = 'best' | 'ok' | 'bad';
@@ -114,7 +120,7 @@ export const ScenarioPreviewPage: React.FC = () => {
   };
 
   // Infer ball location from animation
-  const inferBallLocation = (): Position | undefined => {
+  const inferBallLocation = (): Position | AnimationLocation | undefined => {
     const anim = getAnimationConfig();
     if (anim?.ballStart) {
       const positions: Position[] = ['c', '1b', '2b', '3b', 'ss', 'lf', 'cf', 'rf', 'p'];
@@ -122,7 +128,7 @@ export const ScenarioPreviewPage: React.FC = () => {
         return anim.ballStart as Position;
       }
     }
-    return selectedScenario?.position;
+    return selectedScenario?.ballLocation ?? selectedScenario?.position;
   };
 
   return (

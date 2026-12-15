@@ -16,7 +16,7 @@ import {
   FormControlLabel,
 } from '@mui/material';
 import { RotateCcw, Play, Pause, Flame } from 'lucide-react';
-import { ScenarioV2, Position, AnswerAnimation } from '@/types/scenario';
+import { ScenarioV2, Position, AnswerAnimation, AnimationLocation } from '@/types/scenario';
 import { AnswerQuality } from '@/types/drillSession';
 import { BaseballField } from './BaseballField';
 import { playAnswerSound } from '@/utils/sounds';
@@ -246,7 +246,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
   };
 
   // Infer ball location from animation config or scenario position
-  const inferBallLocation = (): Position | undefined => {
+  const inferBallLocation = (): Position | AnimationLocation | undefined => {
     // If we have an animation, use its ballStart as the location
     const anim = getAnimationConfig();
     if (anim?.ballStart) {
@@ -256,8 +256,8 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
         return anim.ballStart as Position;
       }
     }
-    // Fallback to scenario position
-    return scenario.position;
+    // Otherwise show where the ball was hit, or fall back to the scenario position
+    return scenario.ballLocation ?? scenario.position;
   };
 
   return (

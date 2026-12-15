@@ -1,7 +1,282 @@
-import { ScenarioPack } from '@/types/scenario';
+import type { PlayerMovement, Position, ScenarioPack } from '@/types/scenario';
 
 /**
- * Starter dataset: ~50 carefully curated baseball/softball scenarios
+ * Everyone's job on a play, with some players' jobs changed or left out.
+ * The wrong answers use it to show what one mistake does to the rest of
+ * the defense.
+ */
+const teamMoves = (
+  team: PlayerMovement[],
+  changes: PlayerMovement[] = [],
+  staysPut: Position[] = []
+): PlayerMovement[] => [
+  ...team.filter(
+    (m) => !staysPut.includes(m.position) && !changes.some((c) => c.position === m.position)
+  ),
+  ...changes,
+];
+
+// ========== TEAM DEFENSE: where all nine players go ==========
+// Used by the team defense scenarios at the end of the dataset.
+
+// Single to left, bases empty
+const SINGLE_LF_EMPTY: PlayerMovement[] = [
+  { position: 'lf', target: 'lf-front' },
+  { position: 'cf', target: 'lf' },
+  { position: 'rf', target: 'backup-2b-right' },
+  { position: 'ss', target: 'cutoff-lf-2b' },
+  { position: '2b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: '1b', target: '1base' },
+  { position: 'p', target: 'mound-2b-mid' },
+  { position: 'c', target: 'trail-1b' },
+];
+
+// Single to center, bases empty
+const SINGLE_CF_EMPTY: PlayerMovement[] = [
+  { position: 'cf', target: 'cf-front' },
+  { position: 'lf', target: 'backup-cf-left' },
+  { position: 'rf', target: 'backup-cf-right' },
+  { position: 'ss', target: 'cutoff-cf-2b' },
+  { position: '2b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: '1b', target: '1base' },
+  { position: 'p', target: 'mound-2b-mid' },
+  { position: 'c', target: 'home' },
+];
+
+// Single to right, bases empty
+const SINGLE_RF_EMPTY: PlayerMovement[] = [
+  { position: 'rf', target: 'rf-front' },
+  { position: 'cf', target: 'rf' },
+  { position: 'lf', target: 'backup-2b-left' },
+  { position: '2b', target: 'cutoff-rf-2b' },
+  { position: 'ss', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: '1b', target: '1base' },
+  { position: 'p', target: 'mound-2b-mid' },
+  { position: 'c', target: 'trail-1b' },
+];
+
+// Single to center, runner on first: the play is at third
+const SINGLE_CF_R1: PlayerMovement[] = [
+  { position: 'cf', target: 'cf-front' },
+  { position: 'lf', target: 'backup-cf-left' },
+  { position: 'rf', target: 'backup-cf-right' },
+  { position: 'ss', target: 'cutoff-cf-3b' },
+  { position: '2b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: '1b', target: '1base' },
+  { position: 'p', target: 'backup-3b' },
+  { position: 'c', target: 'home' },
+];
+
+// Single to right, runner on first: the play is at third
+const SINGLE_RF_R1: PlayerMovement[] = [
+  { position: 'rf', target: 'rf-front' },
+  { position: 'cf', target: 'rf' },
+  { position: 'lf', target: 'backup-3b-deep' },
+  { position: 'ss', target: 'cutoff-rf-3b' },
+  { position: '2b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: '1b', target: '1base' },
+  { position: 'p', target: 'backup-3b' },
+  { position: 'c', target: 'home' },
+];
+
+// Single to left, runner on second: the play is at home
+const SINGLE_LF_R2: PlayerMovement[] = [
+  { position: 'lf', target: 'lf-front' },
+  { position: 'cf', target: 'lf' },
+  { position: 'rf', target: 'backup-2b-right' },
+  { position: '3b', target: 'cutoff-lf-home' },
+  { position: 'ss', target: '3base' },
+  { position: '2b', target: '2base' },
+  { position: '1b', target: '1base' },
+  { position: 'p', target: 'backup-home' },
+  { position: 'c', target: 'home' },
+];
+
+// Single to center, runner on second: the play is at home
+const SINGLE_CF_R2: PlayerMovement[] = [
+  { position: 'cf', target: 'cf-front' },
+  { position: 'lf', target: 'backup-cf-left' },
+  { position: 'rf', target: 'backup-cf-right' },
+  { position: '1b', target: 'cutoff-cf-home' },
+  { position: 'ss', target: 'cutoff-cf-3b' },
+  { position: '2b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: 'p', target: 'backup-home' },
+  { position: 'c', target: 'home' },
+];
+
+// Single to right, runner on second: the play is at home
+const SINGLE_RF_R2: PlayerMovement[] = [
+  { position: 'rf', target: 'rf-front' },
+  { position: 'cf', target: 'rf' },
+  { position: 'lf', target: 'backup-3b-deep' },
+  { position: '1b', target: 'cutoff-rf-home' },
+  { position: 'ss', target: 'cutoff-rf-3b' },
+  { position: '2b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: 'p', target: 'backup-home' },
+  { position: 'c', target: 'home' },
+];
+
+// Double down the left field line, bases empty: the play is at third
+const DOUBLE_LF_LINE_EMPTY: PlayerMovement[] = [
+  { position: 'lf', target: 'lf-corner' },
+  { position: 'cf', target: 'lf' },
+  { position: 'rf', target: 'backup-2b-right' },
+  { position: 'ss', target: 'relay-lf-line' },
+  { position: '2b', target: 'trail-lf-line' },
+  { position: '1b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: 'p', target: 'backup-3b' },
+  { position: 'c', target: 'home' },
+];
+
+// Double down the right field line, bases empty: the play is at third
+const DOUBLE_RF_LINE_EMPTY: PlayerMovement[] = [
+  { position: 'rf', target: 'rf-corner' },
+  { position: 'cf', target: 'rf' },
+  { position: 'lf', target: 'backup-3b-deep' },
+  { position: '2b', target: 'relay-rf-line' },
+  { position: 'ss', target: 'trail-rf-line' },
+  { position: '1b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: 'p', target: 'backup-3b' },
+  { position: 'c', target: 'home' },
+];
+
+// Double down the left field line, runner on first: the play is at third or home
+const DOUBLE_LF_LINE_RUNNERS: PlayerMovement[] = [
+  { position: 'lf', target: 'lf-corner' },
+  { position: 'cf', target: 'lf' },
+  { position: 'rf', target: 'backup-2b-right' },
+  { position: 'ss', target: 'relay-lf-line' },
+  { position: '2b', target: 'trail-lf-line' },
+  { position: '1b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: 'p', target: 'backup-3b-home' },
+  { position: 'c', target: 'home' },
+];
+
+// Double to the left-center gap, runner on first
+const DOUBLE_LC_GAP_RUNNERS: PlayerMovement[] = [
+  { position: 'cf', target: 'lc-gap' },
+  { position: 'lf', target: 'backup-lc' },
+  { position: 'rf', target: '2base' },
+  { position: 'ss', target: 'relay-lc' },
+  { position: '2b', target: 'trail-lc' },
+  { position: '1b', target: 'cutoff-cf-home' },
+  { position: '3b', target: '3base' },
+  { position: 'p', target: 'backup-3b-home' },
+  { position: 'c', target: 'home' },
+];
+
+// Double to the right-center gap, runner on first
+const DOUBLE_RC_GAP_RUNNERS: PlayerMovement[] = [
+  { position: 'cf', target: 'rc-gap' },
+  { position: 'rf', target: 'backup-rc' },
+  { position: 'lf', target: 'backup-3b-deep' },
+  { position: '2b', target: 'relay-rc' },
+  { position: 'ss', target: 'trail-rc' },
+  { position: '1b', target: 'cutoff-rf-home' },
+  { position: '3b', target: '3base' },
+  { position: 'p', target: 'backup-3b-home' },
+  { position: 'c', target: 'home' },
+];
+
+// Double down the right field line, runner on first
+const DOUBLE_RF_LINE_RUNNERS: PlayerMovement[] = [
+  { position: 'rf', target: 'rf-corner' },
+  { position: 'cf', target: 'rf' },
+  { position: 'lf', target: 'backup-3b-deep' },
+  { position: '2b', target: 'relay-rf-line' },
+  { position: 'ss', target: 'trail-rf-line' },
+  { position: '1b', target: 'cutoff-rf-home' },
+  { position: '3b', target: '3base' },
+  { position: 'p', target: 'backup-3b-home' },
+  { position: 'c', target: 'home' },
+];
+
+// Fly ball to left, runner on third tagging up
+const FLY_LF_R3: PlayerMovement[] = [
+  { position: 'lf', target: 'lf-front' },
+  { position: 'cf', target: 'lf' },
+  { position: 'rf', target: 'backup-2b-right' },
+  { position: '3b', target: 'cutoff-lf-home' },
+  { position: 'ss', target: '3base' },
+  { position: '2b', target: '2base' },
+  { position: '1b', target: '1base' },
+  { position: 'p', target: 'backup-home' },
+  { position: 'c', target: 'home' },
+];
+
+// Pop fly to shallow right: the right fielder has priority (pitcher directs from the mound)
+const POP_SHALLOW_RF: PlayerMovement[] = [
+  { position: 'rf', target: 'shallow-rf' },
+  { position: '2b', target: 'cutoff-rf-2b' },
+  { position: 'cf', target: 'rf' },
+  { position: 'ss', target: '2base' },
+  { position: '1b', target: '1base' },
+  { position: '3b', target: '3base' },
+  { position: 'lf', target: 'backup-lf-foul' },
+  { position: 'c', target: 'home' },
+];
+
+// Pop fly to shallow left: the left fielder has priority (pitcher directs from the mound)
+const POP_SHALLOW_LF: PlayerMovement[] = [
+  { position: 'lf', target: 'shallow-lf' },
+  { position: 'ss', target: 'cutoff-lf-2b' },
+  { position: 'cf', target: 'lf' },
+  { position: '2b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: '1b', target: '1base' },
+  { position: 'rf', target: 'backup-2b-right' },
+  { position: 'c', target: 'home' },
+];
+
+// Pop fly to shallow center: the center fielder has priority (pitcher directs from the mound)
+const POP_SHALLOW_CF: PlayerMovement[] = [
+  { position: 'cf', target: 'shallow-cf' },
+  { position: 'ss', target: '2base' },
+  { position: '2b', target: 'cutoff-rf-2b' },
+  { position: 'lf', target: 'backup-cf-left' },
+  { position: 'rf', target: 'backup-cf-right' },
+  { position: '1b', target: '1base' },
+  { position: '3b', target: '3base' },
+  { position: 'c', target: 'home' },
+];
+
+// Wheel play: shortstop covers third, center fielder covers second
+const WHEEL_PLAY: PlayerMovement[] = [
+  { position: '3b', target: 'bunt-3b' },
+  { position: '1b', target: 'bunt-1b-inside' },
+  { position: 'p', target: 'bunt-3b-inside' },
+  { position: 'ss', target: '3base' },
+  { position: '2b', target: '1base' },
+  { position: 'c', target: 'home' },
+  { position: 'cf', target: '2base' },
+  { position: 'lf', target: 'backup-lf-foul' },
+  { position: 'rf', target: 'backup-rf-foul' },
+];
+
+// Wheel play fake: everyone moves as if the wheel is on, the pitcher throws to second
+const WHEEL_FAKE: PlayerMovement[] = [
+  { position: '2b', target: '2base' },
+  { position: 'ss', target: '3base' },
+  { position: '3b', target: 'bunt-3b' },
+  { position: '1b', target: 'bunt-1b' },
+  { position: 'c', target: 'home' },
+  { position: 'cf', target: 'cf-front' },
+  { position: 'lf', target: 'backup-cf-left' },
+  { position: 'rf', target: 'backup-cf-right' },
+];
+
+/**
+ * Starter dataset: 60 carefully curated baseball/softball scenarios
  * covering common high-school and college situational decisions.
  * 
  * Focus: Fielding decisions, base running awareness, cutoff/relay assignments.
@@ -577,42 +852,50 @@ export const STARTER_DATASET: ScenarioPack = {
       category: 'throwing-accuracy',
       title: 'Single to Right Field, Runner on First',
       description:
-        'Runner on first, one out. Single to right field. Runner is trying to advance to third.',
+        'Runner on first, one out. Single to right field. The runner is rounding second and trying for third. The shortstop is your cutoff, lined up between you and third base.',
       outs: 1,
       runners: ['1b'],
+      ballLocation: 'rf-front',
       question: 'Where do you throw the ball?',
       best: {
         id: 'baseball-008-best',
-        label: 'Throw to second base to cut off the runner',
-        description: 'Get the runner coming from first. Prevent him from taking third.',
+        label: 'Throw toward third base, low and through the shortstop (your cutoff)',
+        description:
+          'The lead runner is the one to stop. A low throw on line with third gives the team a play there.',
         coaching_cue:
-          'Hit the cutoff man or throw directly to second. Aggressive play to prevent extra base.',
+          'Runner on first and a single to right: the throw goes toward third. Hit the cutoff in the chest. He lets it go for the play at third, or cuts it to hold the batter at first.',
         animation: {
-          ballStart: 'rf',
+          ballStart: 'rf-front',
           ballEnd: '3base',
-          playerMovements: [{ position: '3b', target: '3base' }],
+          playerMovements: SINGLE_RF_R1,
+          runnerMovements: [{ from: '1b', to: '2b' }],
         },
       },
       ok: {
         id: 'baseball-008-ok',
-        label: 'Throw to home plate',
-        description: 'Prevents a potential advance to home if the play is mishandled.',
+        label: 'Throw to second base',
+        description:
+          'Keeps the batter at first, but the lead runner takes third without a throw.',
         coaching_cue:
-          'Secondary play. Primary is to stop him at second, not worry about home.',
+          'Second base is the right throw only when you have no chance at third. Throw ahead of the lead runner first.',
         animation: {
-          ballStart: 'rf',
-          ballEnd: 'home',
+          ballStart: 'rf-front',
+          ballEnd: '2base',
+          playerMovements: SINGLE_RF_R1,
+          runnerMovements: [{ from: '1b', to: '3b' }],
         },
       },
       bad: {
         id: 'baseball-008-bad',
         label: 'Hold the ball and make no throw',
-        description: 'Runner will take an extra base if you do not challenge him.',
+        description: 'The lead runner takes third, and the batter may take second behind him.',
         coaching_cue:
-          'Always be aggressive on the throw. Do not let the runner dictate the pace.',
+          'Get the ball in fast. Field it, set your feet, and throw to the cutoff lined up with third.',
         animation: {
-          ballStart: 'rf',
-          ballEnd: 'rf',
+          ballStart: 'rf-front',
+          ballEnd: 'rf-front',
+          playerMovements: SINGLE_RF_R1,
+          runnerMovements: [{ from: '1b', to: '3b' }],
         },
       },
       difficulty: 'medium',
@@ -627,41 +910,51 @@ export const STARTER_DATASET: ScenarioPack = {
       category: 'cutoff-relay',
       title: 'Cutoff Assignment on a Single to Right',
       description:
-        'Runner on second base. Single to right field. Catcher must position for the cutoff or relay throw.',
+        'Runner on second base, one out. Single to right field and the runner is trying to score. You are the catcher.',
       outs: 1,
       runners: ['2b'],
+      ballLocation: 'rf-front',
       question: 'Where should the catcher position himself?',
       best: {
         id: 'baseball-009-best',
-        label: 'Move up the line toward the pitcher\'s mound as a cutoff',
-        description: 'Be in position to receive the throw from the outfielder and relay.',
+        label: 'Stay at home plate and direct the first baseman, who is the cutoff',
+        description:
+          'Home plate is never left open with a runner coming home. The first baseman lines up between right field and the plate.',
         coaching_cue:
-          'Cutoff man is the relay point. Position yourself between the outfielder and the base.',
+          'Line up the cutoff with your voice ("left", "right"). Then call "Cut!" or say nothing and let the throw come through to you.',
         animation: {
-          ballStart: 'rf',
-          ballEnd: 'p',
-          playerMovements: [{ position: 'c', target: 'p' }],
+          ballStart: 'rf-front',
+          ballEnd: 'home',
+          playerMovements: SINGLE_RF_R2,
+          runnerMovements: [{ from: '2b', to: 'home' }],
         },
       },
       ok: {
         id: 'baseball-009-ok',
-        label: 'Stay at home plate and prepare to receive a throw',
-        description: 'If the runner is heading home, stay and be ready.',
-        coaching_cue: 'Runner on second might try to score. Be ready, but moving up is ideal.',
+        label: 'Stay at home plate, but leave the cutoff calls to the infielders',
+        description:
+          'Right spot, but the first baseman cannot see the runner. Without your call he has to guess whether to cut the throw.',
+        coaching_cue:
+          'The catcher sees the whole play. Home plate is yours, and so are the calls.',
         animation: {
-          ballStart: 'rf',
+          ballStart: 'rf-front',
           ballEnd: 'home',
+          playerMovements: SINGLE_RF_R2,
+          runnerMovements: [{ from: '2b', to: 'home' }],
         },
       },
       bad: {
         id: 'baseball-009-bad',
-        label: 'Stay in the batter\'s box and wait',
-        description: 'You are out of position to help on the play.',
+        label: 'Move up toward the pitcher\'s mound to be the cutoff yourself',
+        description:
+          'Home plate is left open and the runner scores without a play. The cutoff on this throw is the first baseman.',
         coaching_cue:
-          'Get out of the batter\'s box. Communicate and position for the cutoff or play.',
+          'The catcher is never the cutoff. Stay home and let the first baseman line up the throw.',
         animation: {
-          ballStart: 'rf',
-          ballEnd: 'rf',
+          ballStart: 'rf-front',
+          ballEnd: 'p',
+          playerMovements: teamMoves(SINGLE_RF_R2, [{ position: 'c', target: 'p' }]),
+          runnerMovements: [{ from: '2b', to: 'home' }],
         },
       },
       difficulty: 'hard',
@@ -2520,12 +2813,1141 @@ export const STARTER_DATASET: ScenarioPack = {
       },
       difficulty: 'medium',
     },
+
+    // ========== TEAM DEFENSE: singles, extra-base hits, pop flies, wheel play ==========
+    // Each answer animates all nine players (see the team movement lists at
+    // the top of this file). The question is about one player's job.
+
+    // Single to left, bases empty
+    {
+      id: 'single-lf-empty',
+      version: 2,
+      sport: 'baseball',
+      level: 'high-school',
+      position: 'rf',
+      category: 'cutoff-relay',
+      title: 'Single to Left, Bases Empty',
+      description:
+        'Bases empty, no outs. The batter lines a clean single to left field. The left fielder fields it and throws to second base to keep the batter at first. You are the right fielder.',
+      outs: 0,
+      runners: [],
+      ballLocation: 'lf-front',
+      question: 'The ball is not hit to you. Where do you go?',
+      best: {
+        id: 'single-lf-empty-best',
+        label: 'Run in behind second base, in line with the throw',
+        description:
+          'Back up the throw from left field to second base.',
+        coaching_cue:
+          'No one stands still on a base hit. A throw from left that gets past second base comes straight at you. Get in line with it, deep enough to keep a bad throw in front of you.',
+        animation: {
+          ballStart: 'lf-front',
+          ballEnd: '2base',
+          playerMovements: SINGLE_LF_EMPTY,
+        },
+      },
+      ok: {
+        id: 'single-lf-empty-ok',
+        label: 'Run toward center field to back up the center fielder',
+        description:
+          'You are moving, but the center fielder is the one backing up left field. Nobody is behind second base.',
+        coaching_cue:
+          'Good hustle, wrong spot. The center fielder backs up the left fielder. Your job is the throw: get behind second base on the right field side.',
+        animation: {
+          ballStart: 'lf-front',
+          ballEnd: '2base',
+          playerMovements: teamMoves(SINGLE_LF_EMPTY, [{ position: 'rf', target: 'cf' }]),
+        },
+      },
+      bad: {
+        id: 'single-lf-empty-bad',
+        label: 'Stay in right field',
+        description:
+          'A throw that gets past second base rolls into right field and the batter takes an extra base.',
+        coaching_cue:
+          'Every player has a job on every ball. If you stand and watch, one bad throw turns a single into a double.',
+        animation: {
+          ballStart: 'lf-front',
+          ballEnd: '2base',
+          playerMovements: teamMoves(SINGLE_LF_EMPTY, [], ['rf']),
+        },
+      },
+      difficulty: 'easy',
+    },
+
+    // Single to center, bases empty
+    {
+      id: 'single-cf-empty',
+      version: 2,
+      sport: 'baseball',
+      level: 'high-school',
+      position: 'p',
+      category: 'cutoff-relay',
+      title: 'Single to Center, Bases Empty',
+      description:
+        'Bases empty, one out. The batter grounds a single up the middle into center field. The center fielder fields it and throws to second base. You are the pitcher.',
+      outs: 1,
+      runners: [],
+      ballLocation: 'cf-front',
+      question: 'Where do you go after the ball gets past you?',
+      best: {
+        id: 'single-cf-empty-best',
+        label: 'Move halfway between the mound and second base',
+        description:
+          'Back up the throw coming in to second base.',
+        coaching_cue:
+          'A throw from center that gets by second base keeps rolling toward the mound. Get in line with it, about halfway to the bag, and keep the batter at first.',
+        animation: {
+          ballStart: 'cf-front',
+          ballEnd: '2base',
+          playerMovements: SINGLE_CF_EMPTY,
+        },
+      },
+      ok: {
+        id: 'single-cf-empty-ok',
+        label: 'Run to back up third base',
+        description:
+          'A good habit on extra-base hits, but there is no play at third here.',
+        coaching_cue:
+          'Backing up third is right when a runner can reach third. With the bases empty the only throw is to second, so back up that one.',
+        animation: {
+          ballStart: 'cf-front',
+          ballEnd: '2base',
+          playerMovements: teamMoves(SINGLE_CF_EMPTY, [{ position: 'p', target: 'backup-3b' }]),
+        },
+      },
+      bad: {
+        id: 'single-cf-empty-bad',
+        label: 'Stay on the mound and wait for the ball',
+        description:
+          'Nobody is behind the throw to second base.',
+        coaching_cue:
+          'Pitchers are fielders too. Once the ball is in the outfield, find the throw and get behind it.',
+        animation: {
+          ballStart: 'cf-front',
+          ballEnd: '2base',
+          playerMovements: teamMoves(SINGLE_CF_EMPTY, [], ['p']),
+        },
+      },
+      difficulty: 'easy',
+    },
+
+    // Single to right, bases empty
+    {
+      id: 'single-rf-empty',
+      version: 2,
+      sport: 'softball',
+      level: 'high-school',
+      position: '2b',
+      category: 'cutoff-relay',
+      title: 'Single to Right, Bases Empty',
+      description:
+        'Bases empty, no outs. The batter hits a single to right field. The shortstop is covering second base. You are the second baseman.',
+      outs: 0,
+      runners: [],
+      ballLocation: 'rf-front',
+      question: 'What is your job on this play?',
+      best: {
+        id: 'single-rf-empty-best',
+        label: 'Go out and line up between the right fielder and second base',
+        description:
+          'You are the cutoff. Give the right fielder a close, chest-high target.',
+        coaching_cue:
+          'On a single to right the second baseman is the cutoff and the shortstop covers the bag. Get out there fast, hands up, in a straight line with second base.',
+        animation: {
+          ballStart: 'rf-front',
+          ballEnd: 'cutoff-rf-2b',
+          playerMovements: SINGLE_RF_EMPTY,
+        },
+      },
+      ok: {
+        id: 'single-rf-empty-ok',
+        label: 'Cover second base yourself',
+        description:
+          'The base is covered, but the right fielder has no cutoff and must make the long throw.',
+        coaching_cue:
+          'The shortstop already has the bag. With two players at second and no cutoff, a wide throw gets away. Go out toward the ball instead.',
+        animation: {
+          ballStart: 'rf-front',
+          ballEnd: '2base',
+          playerMovements: teamMoves(
+            SINGLE_RF_EMPTY,
+            [
+              { position: '2b', target: '2base' },
+            ],
+            ['ss']
+          ),
+        },
+      },
+      bad: {
+        id: 'single-rf-empty-bad',
+        label: 'Run to first base to cover the bag',
+        description:
+          'The first baseman is already there. Now there is no cutoff and the middle of the field is open.',
+        coaching_cue:
+          'First base belongs to the first baseman. Your job is the ball: go out and be the cutoff.',
+        animation: {
+          ballStart: 'rf-front',
+          ballEnd: '2base',
+          playerMovements: teamMoves(
+            SINGLE_RF_EMPTY,
+            [
+              { position: '2b', target: '1base' },
+            ],
+            ['1b']
+          ),
+        },
+      },
+      difficulty: 'easy',
+    },
+
+    // Single to center, runner on first
+    {
+      id: 'single-cf-r1',
+      version: 2,
+      sport: 'softball',
+      level: 'high-school',
+      position: 'cf',
+      category: 'cutoff-relay',
+      title: 'Single to Center, Runner on First',
+      description:
+        'Runner on first, one out. The batter hits a single to center field. The runner from first is rounding second and thinking about third. The shortstop is your cutoff, lined up between you and third base. You are the center fielder.',
+      outs: 1,
+      runners: ['1b'],
+      ballLocation: 'cf-front',
+      question: 'Where do you throw the ball?',
+      best: {
+        id: 'single-cf-r1-best',
+        label: 'Throw to the shortstop, your cutoff, lined up to third base',
+        description:
+          'A low, quick throw to the cutoff stops the lead runner from taking third.',
+        coaching_cue:
+          'With a runner on first, the throw goes toward third. Hit the cutoff in the chest. She can relay to third, or cut it and hold the batter at first.',
+        animation: {
+          ballStart: 'cf-front',
+          ballEnd: 'cutoff-cf-3b',
+          playerMovements: SINGLE_CF_R1,
+          runnerMovements: [{ from: '1b', to: '2b' }],
+        },
+      },
+      ok: {
+        id: 'single-cf-r1-ok',
+        label: 'Throw to second base',
+        description:
+          'Keeps the batter at first, but the lead runner takes third without a throw.',
+        coaching_cue:
+          'Throw ahead of the lead runner. The play is at third, so the ball goes to the cutoff lined up with third.',
+        animation: {
+          ballStart: 'cf-front',
+          ballEnd: '2base',
+          playerMovements: SINGLE_CF_R1,
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      bad: {
+        id: 'single-cf-r1-bad',
+        label: 'Throw all the way to home plate',
+        description:
+          'Nobody is trying to score. Both runners move up a base on the long throw.',
+        coaching_cue:
+          'Never throw to a base nobody is running to. A long throw home gives away two bases.',
+        animation: {
+          ballStart: 'cf-front',
+          ballEnd: 'home',
+          playerMovements: SINGLE_CF_R1,
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Single to left, runner on second
+    {
+      id: 'single-lf-r2',
+      version: 2,
+      sport: 'baseball',
+      level: 'high-school',
+      position: 'lf',
+      category: 'cutoff-relay',
+      title: 'Single to Left, Runner on Second',
+      description:
+        'Runner on second, one out. The batter hits a single to left field and the runner is being waved home. The third baseman has moved in as your cutoff, lined up between you and home plate. You are the left fielder.',
+      outs: 1,
+      runners: ['2b'],
+      ballLocation: 'lf-front',
+      question: 'Where do you throw the ball?',
+      best: {
+        id: 'single-lf-r2-best',
+        label: 'Throw low to the third baseman, your cutoff, lined up to home',
+        description:
+          'A low throw through the cutoff can go on to the plate or be cut to get the batter.',
+        coaching_cue:
+          'Throw through the cutoff\'s chest. If the throw is on line he lets it go home. If it is late or wide he cuts it and keeps the batter at first.',
+        animation: {
+          ballStart: 'lf-front',
+          ballEnd: 'cutoff-lf-home',
+          playerMovements: SINGLE_LF_R2,
+          runnerMovements: [{ from: '2b', to: 'home' }],
+        },
+      },
+      ok: {
+        id: 'single-lf-r2-ok',
+        label: 'Throw to second base to keep the batter at first',
+        description:
+          'Gives up the run without a throw, but keeps the double play in order.',
+        coaching_cue:
+          'Smart when the runner will score easily. With a play at the plate, throw home through the cutoff and let him decide.',
+        animation: {
+          ballStart: 'lf-front',
+          ballEnd: '2base',
+          playerMovements: SINGLE_LF_R2,
+          runnerMovements: [{ from: '2b', to: 'home' }],
+        },
+      },
+      bad: {
+        id: 'single-lf-r2-bad',
+        label: 'Throw high, all the way to the plate in the air',
+        description:
+          'A high throw cannot be cut. The batter takes second base on the throw.',
+        coaching_cue:
+          'A rainbow throw is slow and nobody can cut it. Keep it low enough for the cutoff to catch.',
+        animation: {
+          ballStart: 'lf-front',
+          ballEnd: 'home',
+          playerMovements: SINGLE_LF_R2,
+          runnerMovements: [{ from: '2b', to: 'home' }],
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Single to center, runner on second
+    {
+      id: 'single-cf-r2',
+      version: 2,
+      sport: 'softball',
+      level: 'high-school',
+      position: '1b',
+      category: 'cutoff-relay',
+      title: 'Single to Center, Runner on Second',
+      description:
+        'Runner on second, one out. The batter hits a single to center field and the runner is heading home. The pitcher is going to back up home plate. You are the first baseman.',
+      outs: 1,
+      runners: ['2b'],
+      ballLocation: 'cf-front',
+      question: 'Where do you go?',
+      best: {
+        id: 'single-cf-r2-best',
+        label: 'Go to the middle of the infield as the cutoff for the throw home',
+        description:
+          'Line up between the center fielder and home plate, near the pitching circle.',
+        coaching_cue:
+          'On a single to center with a runner on second, the first baseman is the cutoff to the plate. Listen to the catcher: "Cut!" means catch it, no call means let it go.',
+        animation: {
+          ballStart: 'cf-front',
+          ballEnd: 'cutoff-cf-home',
+          playerMovements: SINGLE_CF_R2,
+          runnerMovements: [{ from: '2b', to: 'home' }],
+        },
+      },
+      ok: {
+        id: 'single-cf-r2-ok',
+        label: 'Stay and cover first base',
+        description:
+          'The batter cannot round first too far, but the throw home has no cutoff.',
+        coaching_cue:
+          'With no cutoff the batter runs to second as soon as the throw goes home. Leave the bag and get to the middle of the infield.',
+        animation: {
+          ballStart: 'cf-front',
+          ballEnd: 'home',
+          playerMovements: teamMoves(SINGLE_CF_R2, [{ position: '1b', target: '1base' }]),
+          runnerMovements: [{ from: '2b', to: 'home' }],
+        },
+      },
+      bad: {
+        id: 'single-cf-r2-bad',
+        label: 'Run toward second base to back up the throw',
+        description:
+          'The throw is going home, not to second. Nobody is in place to cut it.',
+        coaching_cue:
+          'Read the runners. A runner on second scores on a single, so the throw goes home and you are the cutoff.',
+        animation: {
+          ballStart: 'cf-front',
+          ballEnd: 'home',
+          playerMovements: teamMoves(SINGLE_CF_R2, [{ position: '1b', target: 'backup-2b-right' }]),
+          runnerMovements: [{ from: '2b', to: 'home' }],
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Double down the left field line, bases empty
+    {
+      id: 'double-lf-line-empty',
+      version: 2,
+      sport: 'baseball',
+      level: 'high-school',
+      position: 'ss',
+      category: 'cutoff-relay',
+      title: 'Double Down the Left Field Line, Bases Empty',
+      description:
+        'Bases empty, no outs. The batter drives the ball down the left field line and it rolls into the corner. It is a sure double and he may try for third. You are the shortstop.',
+      outs: 0,
+      runners: [],
+      ballLocation: 'lf-corner',
+      question: 'What is your job on this play?',
+      best: {
+        id: 'double-lf-line-empty-best',
+        label: 'Go out toward the left field line as the relay, lined up with third',
+        description:
+          'You are the relay. The second baseman trails behind you.',
+        coaching_cue:
+          'On a ball in the left field corner the shortstop goes out. Line up between the left fielder and third base, hands up. The second baseman backs you up about 30 feet behind.',
+        animation: {
+          ballStart: 'lf-corner',
+          ballEnd: 'relay-lf-line',
+          playerMovements: DOUBLE_LF_LINE_EMPTY,
+        },
+      },
+      ok: {
+        id: 'double-lf-line-empty-ok',
+        label: 'Cover second base',
+        description:
+          'The bag is covered, but now the second baseman has the long run out to be the relay.',
+        coaching_cue:
+          'The first baseman trails the batter and covers second. You are closest to the ball, so you go out.',
+        animation: {
+          ballStart: 'lf-corner',
+          ballEnd: 'relay-lf-line',
+          playerMovements: teamMoves(
+            DOUBLE_LF_LINE_EMPTY,
+            [
+              { position: 'ss', target: '2base' },
+              { position: '2b', target: 'relay-lf-line' },
+              { position: '1b', target: '1base' },
+            ]
+          ),
+        },
+      },
+      bad: {
+        id: 'double-lf-line-empty-bad',
+        label: 'Stay at shortstop and wait for the throw',
+        description:
+          'The left fielder has no relay and must throw all the way across the field.',
+        coaching_cue:
+          'A throw from the corner will not reach third base on its own. Someone has to go out and get it. That is you.',
+        animation: {
+          ballStart: 'lf-corner',
+          ballEnd: '3base',
+          playerMovements: teamMoves(DOUBLE_LF_LINE_EMPTY, [], ['ss', '2b']),
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Double down the right field line, bases empty
+    {
+      id: 'double-rf-line-empty',
+      version: 2,
+      sport: 'softball',
+      level: 'high-school',
+      position: '1b',
+      category: 'cutoff-relay',
+      title: 'Double Down the Right Field Line, Bases Empty',
+      description:
+        'Bases empty, one out. The batter hits the ball down the right field line into the corner. The second baseman goes out as the relay and the shortstop trails behind her. You are the first baseman.',
+      outs: 1,
+      runners: [],
+      ballLocation: 'rf-corner',
+      question: 'What do you do after the ball goes by?',
+      best: {
+        id: 'double-rf-line-empty-best',
+        label: 'Watch the batter touch first, then follow her to second and cover the bag',
+        description:
+          'Both middle infielders are out for the relay, so second base is yours.',
+        coaching_cue:
+          'Check that she touches first base, then trail her to second. If she rounds the bag too far you are there for the throw behind her.',
+        animation: {
+          ballStart: 'rf-corner',
+          ballEnd: 'relay-rf-line',
+          playerMovements: DOUBLE_RF_LINE_EMPTY,
+        },
+      },
+      ok: {
+        id: 'double-rf-line-empty-ok',
+        label: 'Stay at first base',
+        description:
+          'You see the touch, but second base is left open.',
+        coaching_cue:
+          'The batter is not coming back to first on a ball in the corner. Follow her to second. That is the base that needs covering.',
+        animation: {
+          ballStart: 'rf-corner',
+          ballEnd: 'relay-rf-line',
+          playerMovements: teamMoves(DOUBLE_RF_LINE_EMPTY, [{ position: '1b', target: '1base' }]),
+        },
+      },
+      bad: {
+        id: 'double-rf-line-empty-bad',
+        label: 'Go to the cutoff spot in front of home plate',
+        description:
+          'No runner is trying to score. Second base is open and the batter can round it freely.',
+        coaching_cue:
+          'With the bases empty the play is at second or third, never home. Being the cutoff to the plate is your job only with runners on.',
+        animation: {
+          ballStart: 'rf-corner',
+          ballEnd: 'relay-rf-line',
+          playerMovements: teamMoves(
+            DOUBLE_RF_LINE_EMPTY,
+            [
+              { position: '1b', target: 'cutoff-rf-home' },
+            ]
+          ),
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Double down the left field line, runner on first
+    {
+      id: 'double-lf-line-runners',
+      version: 2,
+      sport: 'baseball',
+      level: 'college',
+      position: 'p',
+      category: 'cutoff-relay',
+      title: 'Double Down the Left Field Line, Runner on First',
+      description:
+        'Runner on first, one out. The batter doubles down the left field line. The runner from first is trying to score and the batter is heading for second. The throw could go to third base or to home plate. You are the pitcher.',
+      outs: 1,
+      runners: ['1b'],
+      ballLocation: 'lf-corner',
+      question: 'Where do you go?',
+      best: {
+        id: 'double-lf-line-runners-best',
+        label: 'Go to foul ground between third and home, then back up the base the throw goes to',
+        description:
+          'Read the play from halfway, then get behind third or home.',
+        coaching_cue:
+          'You do not know yet where the throw is going. Get into foul ground between third and home, closer to home, watch the relay, then sprint to back up that base.',
+        animation: {
+          ballStart: 'lf-corner',
+          ballEnd: 'relay-lf-line',
+          playerMovements: DOUBLE_LF_LINE_RUNNERS,
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      ok: {
+        id: 'double-lf-line-runners-ok',
+        label: 'Run straight to back up third base',
+        description:
+          'Third is backed up, but nobody is behind the catcher if the throw goes home.',
+        coaching_cue:
+          'Do not commit too early. Start between the two bases so you can back up either one.',
+        animation: {
+          ballStart: 'lf-corner',
+          ballEnd: 'relay-lf-line',
+          playerMovements: teamMoves(
+            DOUBLE_LF_LINE_RUNNERS,
+            [
+              { position: 'p', target: 'backup-3b' },
+            ]
+          ),
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      bad: {
+        id: 'double-lf-line-runners-bad',
+        label: 'Stay near the mound to cut off the throw',
+        description:
+          'The shortstop and second baseman handle the relay. Now nobody backs up third or home.',
+        coaching_cue:
+          'The pitcher is never the cutoff. Get off the mound and behind a base.',
+        animation: {
+          ballStart: 'lf-corner',
+          ballEnd: 'relay-lf-line',
+          playerMovements: teamMoves(DOUBLE_LF_LINE_RUNNERS, [], ['p']),
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      difficulty: 'hard',
+    },
+
+    // Double to the left-center gap, runner on first
+    {
+      id: 'double-lc-gap-runners',
+      version: 2,
+      sport: 'softball',
+      level: 'college',
+      position: '2b',
+      category: 'cutoff-relay',
+      title: 'Double to the Left-Center Gap, Runner on First',
+      description:
+        'Runner on first, no outs. The batter drives the ball into the left-center gap. The runner from first may try to score. The shortstop goes out as the relay. You are the second baseman.',
+      outs: 0,
+      runners: ['1b'],
+      ballLocation: 'lc-gap',
+      question: 'What is your job on this play?',
+      best: {
+        id: 'double-lc-gap-runners-best',
+        label: 'Trail about 30 feet behind the shortstop and tell her where to throw',
+        description:
+          'You are the second relay player. You can see the runners and she cannot.',
+        coaching_cue:
+          'This is the tandem relay. Stay in line behind the shortstop to catch a throw that is too high or too low, and call the base: "Home!" or "Three!"',
+        animation: {
+          ballStart: 'lc-gap',
+          ballEnd: 'relay-lc',
+          playerMovements: DOUBLE_LC_GAP_RUNNERS,
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      ok: {
+        id: 'double-lc-gap-runners-ok',
+        label: 'Cover second base',
+        description:
+          'The base is covered, but an overthrown relay rolls free and nobody is calling the throw.',
+        coaching_cue:
+          'The right fielder comes in to cover second on this play. Your job is behind the shortstop.',
+        animation: {
+          ballStart: 'lc-gap',
+          ballEnd: 'relay-lc',
+          playerMovements: teamMoves(
+            DOUBLE_LC_GAP_RUNNERS,
+            [
+              { position: '2b', target: '2base' },
+              { position: 'rf', target: 'backup-2b-right' },
+            ]
+          ),
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      bad: {
+        id: 'double-lc-gap-runners-bad',
+        label: 'Run to first base to cover the bag',
+        description:
+          'The batter is already past first. The relay has no backup and nobody is calling the throw.',
+        coaching_cue:
+          'Nothing is happening at first base. Follow the ball and get behind the shortstop.',
+        animation: {
+          ballStart: 'lc-gap',
+          ballEnd: 'relay-lc',
+          playerMovements: teamMoves(DOUBLE_LC_GAP_RUNNERS, [{ position: '2b', target: '1base' }]),
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      difficulty: 'hard',
+    },
+
+    // Double to the right-center gap, runner on first
+    {
+      id: 'double-rc-gap-runners',
+      version: 2,
+      sport: 'baseball',
+      level: 'college',
+      position: 'lf',
+      category: 'cutoff-relay',
+      title: 'Double to the Right-Center Gap, Runner on First',
+      description:
+        'Runner on first, one out. The batter hits the ball into the right-center gap, as far from you as it can be. The runner from first is heading for third and may try to score. You are the left fielder.',
+      outs: 1,
+      runners: ['1b'],
+      ballLocation: 'rc-gap',
+      question: 'Where do you go?',
+      best: {
+        id: 'double-rc-gap-runners-best',
+        label: 'Sprint in to back up third base',
+        description:
+          'Get into foul ground behind third, in line with the throw from right-center.',
+        coaching_cue:
+          'A long relay throw to third is easy to miss. If it gets by, you keep the runner from scoring and the batter from taking third.',
+        animation: {
+          ballStart: 'rc-gap',
+          ballEnd: 'relay-rc',
+          playerMovements: DOUBLE_RC_GAP_RUNNERS,
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      ok: {
+        id: 'double-rc-gap-runners-ok',
+        label: 'Run toward the gap to help chase the ball',
+        description:
+          'The right fielder is already backing up the center fielder. You arrive too late to help.',
+        coaching_cue:
+          'Two outfielders are enough at the ball. The third one goes to a base the throw may reach.',
+        animation: {
+          ballStart: 'rc-gap',
+          ballEnd: 'relay-rc',
+          playerMovements: teamMoves(DOUBLE_RC_GAP_RUNNERS, [{ position: 'lf', target: 'cf' }]),
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      bad: {
+        id: 'double-rc-gap-runners-bad',
+        label: 'Stay in left field',
+        description:
+          'An overthrow at third rolls to the fence and both runners score.',
+        coaching_cue:
+          'The ball was not hit to you, so think one throw ahead. Where will it end up? Be behind that base.',
+        animation: {
+          ballStart: 'rc-gap',
+          ballEnd: 'relay-rc',
+          playerMovements: teamMoves(DOUBLE_RC_GAP_RUNNERS, [], ['lf']),
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Double down the right field line, runner on first
+    {
+      id: 'double-rf-line-runners',
+      version: 2,
+      sport: 'softball',
+      level: 'college',
+      position: 'rf',
+      category: 'cutoff-relay',
+      title: 'Double Down the Right Field Line, Runner on First',
+      description:
+        'Runner on first, one out. The batter doubles into the right field corner. The runner from first is trying to score. The second baseman is out as your relay with the shortstop trailing behind her. You are the right fielder, at the fence with the ball.',
+      outs: 1,
+      runners: ['1b'],
+      ballLocation: 'rf-corner',
+      question: 'Where do you throw the ball?',
+      best: {
+        id: 'double-rf-line-runners-best',
+        label: 'Throw to the second baseman, your relay',
+        description:
+          'A quick, chest-high throw to the first relay player.',
+        coaching_cue:
+          'Two short throws beat one long one. Hit the relay on her glove side so she can turn and throw home in one motion.',
+        animation: {
+          ballStart: 'rf-corner',
+          ballEnd: 'relay-rf-line',
+          playerMovements: DOUBLE_RF_LINE_RUNNERS,
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      ok: {
+        id: 'double-rf-line-runners-ok',
+        label: 'Throw over her to the shortstop, the trail player',
+        description:
+          'The ball still gets to a relay player, but the longer throw is slower and harder to control.',
+        coaching_cue:
+          'The trail player is there for bad throws, not as your target. Aim at the first relay.',
+        animation: {
+          ballStart: 'rf-corner',
+          ballEnd: 'trail-rf-line',
+          playerMovements: DOUBLE_RF_LINE_RUNNERS,
+          runnerMovements: [{ from: '1b', to: '3b' }],
+        },
+      },
+      bad: {
+        id: 'double-rf-line-runners-bad',
+        label: 'Throw all the way to home plate yourself',
+        description:
+          'The throw takes several bounces, arrives late, and the batter takes third.',
+        coaching_cue:
+          'Nobody throws out a runner at home from the fence. Trust the relay.',
+        animation: {
+          ballStart: 'rf-corner',
+          ballEnd: 'home',
+          playerMovements: DOUBLE_RF_LINE_RUNNERS,
+          runnerMovements: [{ from: '1b', to: 'home' }],
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Fly ball to left, runner on third, fewer than two outs
+    {
+      id: 'fly-lf-r3',
+      version: 2,
+      sport: 'softball',
+      level: 'high-school',
+      position: '3b',
+      category: 'runner-3b',
+      title: 'Fly Ball to Left, Runner on Third, Less Than Two Outs',
+      description:
+        'Runner on third, one out. The batter hits a fly ball to medium left field. The runner goes back to tag up and will try to score after the catch. The shortstop is moving to cover third base. You are the third baseman.',
+      outs: 1,
+      runners: ['3b'],
+      ballLocation: 'lf-front',
+      question: 'Where do you go?',
+      best: {
+        id: 'fly-lf-r3-best',
+        label: 'Move to the cutoff spot between the left fielder and home plate',
+        description:
+          'You are the cutoff for the throw home. The shortstop takes third base.',
+        coaching_cue:
+          'On a fly ball to left with a runner on third, the third baseman is the cutoff. Line up with home plate and listen to the catcher.',
+        animation: {
+          ballStart: 'lf-front',
+          ballEnd: 'cutoff-lf-home',
+          playerMovements: FLY_LF_R3,
+          runnerMovements: [{ from: '3b', to: 'home' }],
+        },
+      },
+      ok: {
+        id: 'fly-lf-r3-ok',
+        label: 'Stay on third base and watch the runner tag',
+        description:
+          'You can check that she leaves on time, but the throw home has no cutoff.',
+        coaching_cue:
+          'The shortstop covers third and watches the tag. You are needed in the cutoff spot.',
+        animation: {
+          ballStart: 'lf-front',
+          ballEnd: 'home',
+          playerMovements: teamMoves(FLY_LF_R3, [{ position: '3b', target: '3base' }], ['ss']),
+          runnerMovements: [{ from: '3b', to: 'home' }],
+        },
+      },
+      bad: {
+        id: 'fly-lf-r3-bad',
+        label: 'Run out toward left field to help with the catch',
+        description:
+          'The left fielder has it easily. Now there is no cutoff for the throw home.',
+        coaching_cue:
+          'Do not chase a ball an outfielder can catch standing still. Get to your cutoff spot.',
+        animation: {
+          ballStart: 'lf-front',
+          ballEnd: 'home',
+          playerMovements: teamMoves(FLY_LF_R3, [{ position: '3b', target: 'shallow-lf' }]),
+          runnerMovements: [{ from: '3b', to: 'home' }],
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Pop fly to shallow right field
+    {
+      id: 'pop-shallow-rf',
+      version: 2,
+      sport: 'softball',
+      level: 'high-school',
+      position: '2b',
+      category: 'pop-up-priority',
+      title: 'Pop Fly to Shallow Right, Runner on First',
+      description:
+        'Runner on first, one out. A pop fly drifts into shallow right field. You are the second baseman going back on the ball and you have called for it. Then the right fielder, coming in, calls "Mine! Mine!"',
+      outs: 1,
+      runners: ['1b'],
+      ballLocation: 'shallow-rf',
+      question: 'What do you do?',
+      best: {
+        id: 'pop-shallow-rf-best',
+        label: 'Give way to the right fielder, but stay close',
+        description:
+          'The outfielder has priority. Peel off to the side and watch the catch.',
+        coaching_cue:
+          'An outfielder coming in has an easier catch than an infielder going back, so she has the right of way. Stay alert: if she bobbles it you may still glove it for the out.',
+        animation: {
+          ballStart: 'home',
+          ballEnd: 'shallow-rf',
+          playerMovements: POP_SHALLOW_RF,
+        },
+      },
+      ok: {
+        id: 'pop-shallow-rf-ok',
+        label: 'Give way and run back to cover second base',
+        description:
+          'You let her take it, but the shortstop already has second base.',
+        coaching_cue:
+          'Right idea to give way. The shortstop covers the bag, so stay near the ball in case it pops loose.',
+        animation: {
+          ballStart: 'home',
+          ballEnd: 'shallow-rf',
+          playerMovements: teamMoves(
+            POP_SHALLOW_RF,
+            [
+              { position: '2b', target: '2base' },
+              { position: 'ss', target: 'cutoff-cf-2b' },
+            ]
+          ),
+        },
+      },
+      bad: {
+        id: 'pop-shallow-rf-bad',
+        label: 'Keep going and catch it yourself because you called it first',
+        description:
+          'Two players running at the same ball. This is how collisions and dropped balls happen.',
+        coaching_cue:
+          'First call does not win. Priority wins: outfielders over infielders. When she calls you off, get out of the way.',
+        animation: {
+          ballStart: 'home',
+          ballEnd: 'shallow-rf',
+          playerMovements: teamMoves(
+            POP_SHALLOW_RF,
+            [
+              { position: '2b', target: 'shallow-rf' },
+              { position: 'rf', target: 'rf-front' },
+            ]
+          ),
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Pop fly to shallow left field
+    {
+      id: 'pop-shallow-lf',
+      version: 2,
+      sport: 'baseball',
+      level: 'high-school',
+      position: 'lf',
+      category: 'pop-up-priority',
+      title: 'Pop Fly to Shallow Left, Bases Empty',
+      description:
+        'Bases empty, no outs. A pop fly is dropping into shallow left field. The shortstop is running back with his back to the infield and calling for it. You are the left fielder, charging in, and you can get there easily.',
+      outs: 0,
+      runners: [],
+      ballLocation: 'shallow-lf',
+      question: 'What do you do?',
+      best: {
+        id: 'pop-shallow-lf-best',
+        label: 'Call "Mine!" loudly and make the catch',
+        description:
+          'You have the easier play and the right of way.',
+        coaching_cue:
+          'The ball is in front of you and behind him. Call it early, call it three times, and take it. Every other fielder must give way to you.',
+        animation: {
+          ballStart: 'home',
+          ballEnd: 'shallow-lf',
+          playerMovements: POP_SHALLOW_LF,
+        },
+      },
+      ok: {
+        id: 'pop-shallow-lf-ok',
+        label: 'Let the shortstop take it because he called first',
+        description:
+          'He may catch it, but an over-the-shoulder catch is much harder than yours.',
+        coaching_cue:
+          'If you can get there, it is your ball. Outfielders have priority over infielders on every pop fly between them.',
+        animation: {
+          ballStart: 'home',
+          ballEnd: 'shallow-lf',
+          playerMovements: teamMoves(
+            POP_SHALLOW_LF,
+            [
+              { position: 'ss', target: 'shallow-lf' },
+              { position: 'lf', target: 'lf-front' },
+            ]
+          ),
+        },
+      },
+      bad: {
+        id: 'pop-shallow-lf-bad',
+        label: 'Slow down and wait to see who gets there',
+        description:
+          'Both players pull up and the ball drops between them.',
+        coaching_cue:
+          'Silence drops more pop flies than bad hands. Somebody has to call it, and you are the one with priority.',
+        animation: {
+          ballStart: 'home',
+          ballEnd: 'shallow-lf',
+          playerMovements: teamMoves(POP_SHALLOW_LF, [{ position: 'lf', target: 'lf-front' }]),
+        },
+      },
+      difficulty: 'easy',
+    },
+
+    // Pop fly to shallow center field
+    {
+      id: 'pop-shallow-cf',
+      version: 2,
+      sport: 'baseball',
+      level: 'high-school',
+      position: 'ss',
+      category: 'pop-up-priority',
+      title: 'Pop Fly to Shallow Center, Runner on First',
+      description:
+        'Runner on first, one out. A pop fly goes up behind second base. You and the second baseman are both going back for it when the center fielder calls "Mine!" You are the shortstop.',
+      outs: 1,
+      runners: ['1b'],
+      ballLocation: 'shallow-cf',
+      question: 'What do you do?',
+      best: {
+        id: 'pop-shallow-cf-best',
+        label: 'Give way and get back to cover second base',
+        description:
+          'The center fielder makes the catch and second base is covered for a throw.',
+        coaching_cue:
+          'The center fielder has priority over everyone. When both middle infielders go out, one of them has to get back to second. Make it you.',
+        animation: {
+          ballStart: 'home',
+          ballEnd: 'shallow-cf',
+          playerMovements: POP_SHALLOW_CF,
+        },
+      },
+      ok: {
+        id: 'pop-shallow-cf-ok',
+        label: 'Give way and stay nearby to back up the catch',
+        description:
+          'Fine only if the second baseman gets back to the bag.',
+        coaching_cue:
+          'Backing up the catch is useful, but someone must cover second base. Talk to your second baseman so one of you goes back.',
+        animation: {
+          ballStart: 'home',
+          ballEnd: 'shallow-cf',
+          playerMovements: teamMoves(
+            POP_SHALLOW_CF,
+            [
+              { position: 'ss', target: 'cutoff-cf-2b' },
+              { position: '2b', target: '2base' },
+            ]
+          ),
+        },
+      },
+      bad: {
+        id: 'pop-shallow-cf-bad',
+        label: 'Keep going and catch it yourself',
+        description:
+          'You and the center fielder are headed for the same spot, and second base is empty.',
+        coaching_cue:
+          'When the center fielder calls it, you are off the ball. No exceptions.',
+        animation: {
+          ballStart: 'home',
+          ballEnd: 'shallow-cf',
+          playerMovements: teamMoves(
+            POP_SHALLOW_CF,
+            [
+              { position: 'ss', target: 'shallow-cf' },
+            ],
+            ['cf']
+          ),
+        },
+      },
+      difficulty: 'medium',
+    },
+
+    // Wheel play: bunt with runners on first and second, force out at third
+    {
+      id: 'wheel-play',
+      version: 2,
+      sport: 'baseball',
+      level: 'college',
+      position: '3b',
+      category: 'bunt-defense',
+      title: 'Wheel Play: Bunt with Runners on 1st & 2nd',
+      description:
+        'Runners on first and second, no outs, late in a close game. The wheel play is on: the shortstop broke for third base as the pitcher delivered, and you charged. The bunt is firm and comes right at you. The catcher yells "Three! Three!" You are the third baseman.',
+      outs: 0,
+      runners: ['1b', '2b'],
+      ballLocation: 'bunt-3b',
+      question: 'Where do you throw the ball?',
+      best: {
+        id: 'wheel-play-best',
+        label: 'Throw to third base, where the shortstop is covering, for the force out',
+        description:
+          'Get the lead runner. This is the out the wheel play is built for.',
+        coaching_cue:
+          'The wheel play trades the easy out at first for the lead runner at third. Field it clean, listen to the catcher, and throw to the shortstop on the bag.',
+        animation: {
+          ballStart: 'bunt-3b',
+          ballEnd: '3base',
+          playerMovements: WHEEL_PLAY,
+          runnerMovements: [{ from: '2b', to: '3b' }, { from: '1b', to: '2b' }],
+        },
+      },
+      ok: {
+        id: 'wheel-play-ok',
+        label: 'Throw to first base for the sure out',
+        description:
+          'You get an out, but both runners move up to second and third.',
+        coaching_cue:
+          'Take first only if the catcher calls "One!" On a firm bunt with the shortstop waiting at third, get the lead runner.',
+        animation: {
+          ballStart: 'bunt-3b',
+          ballEnd: '1base',
+          playerMovements: WHEEL_PLAY,
+          runnerMovements: [{ from: '2b', to: '3b' }, { from: '1b', to: '2b' }],
+        },
+      },
+      bad: {
+        id: 'wheel-play-bad',
+        label: 'Throw to second base',
+        description:
+          'Nobody is covering second. The center fielder is still running in.',
+        coaching_cue:
+          'On the wheel play the shortstop is at third and the second baseman is at first. Second base is empty until the center fielder gets there, so never throw there.',
+        animation: {
+          ballStart: 'bunt-3b',
+          ballEnd: '2base',
+          playerMovements: teamMoves(WHEEL_PLAY, [{ position: 'cf', target: 'backup-cf-shallow' }]),
+          runnerMovements: [{ from: '2b', to: '3b' }, { from: '1b', to: '2b' }],
+        },
+      },
+      difficulty: 'hard',
+    },
+
+    // Wheel play fake: pick-off at second base
+    {
+      id: 'wheel-fake-pickoff',
+      version: 2,
+      sport: 'baseball',
+      level: 'college',
+      position: 'cf',
+      category: 'bunt-defense',
+      title: 'Wheel Play Fake: Pick-off at Second Base',
+      description:
+        'Runners on first and second, no outs, bunt situation. Your team has called the wheel play fake. The corners charge and the shortstop breaks for third as if the wheel is on, but the pitcher turns and throws to the second baseman at second base to pick off the runner. You are the center fielder.',
+      outs: 0,
+      runners: ['1b', '2b'],
+      ballLocation: 'p',
+      question: 'What do you do as the play starts?',
+      best: {
+        id: 'wheel-fake-pickoff-best',
+        label: 'Sprint in behind second base to back up the pick-off throw',
+        description:
+          'If the throw gets past the second baseman, you keep both runners from scoring.',
+        coaching_cue:
+          'Come in hard, the same way you would on the real wheel play. That sells the fake and puts you behind the bag if the throw is wild.',
+        animation: {
+          ballStart: 'p',
+          ballEnd: '2base',
+          playerMovements: WHEEL_FAKE,
+        },
+      },
+      ok: {
+        id: 'wheel-fake-pickoff-ok',
+        label: 'Stay at normal depth and watch for an overthrow',
+        description:
+          'You will get to a wild throw, but late. The runners move up a base.',
+        coaching_cue:
+          'A pick-off throw that gets away is in center field in a second. Be moving in before the pitcher turns.',
+        animation: {
+          ballStart: 'p',
+          ballEnd: '2base',
+          playerMovements: teamMoves(
+            WHEEL_FAKE,
+            [
+              { position: 'lf', target: 'backup-lc' },
+              { position: 'rf', target: 'backup-rc' },
+            ],
+            ['cf']
+          ),
+        },
+      },
+      bad: {
+        id: 'wheel-fake-pickoff-bad',
+        label: 'Run toward left field to back up third base',
+        description:
+          'The throw is going to second. An overthrow rolls all the way to the fence.',
+        coaching_cue:
+          'The shortstop running to third is the decoy. Know the play: the ball goes to second, and you are the only backup.',
+        animation: {
+          ballStart: 'p',
+          ballEnd: '2base',
+          playerMovements: teamMoves(WHEEL_FAKE, [{ position: 'cf', target: 'lf' }]),
+        },
+      },
+      difficulty: 'hard',
+    },
   ],
 
   metadata: {
     name: 'Starter Dataset',
     description:
-      'Comprehensive set of 30 high-quality, high-school to college level scenarios for baseball and softball.',
+      'Comprehensive set of 60 high-quality, high-school to college level scenarios for baseball and softball.',
     sport: 'baseball', // primary sport for the starter set
     levels: ['high-school', 'college'],
   },
