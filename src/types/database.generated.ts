@@ -8,10 +8,62 @@ export type Database = {
   };
   public: {
     Tables: {
+      attempts: {
+        Row: {
+          answered_at: string;
+          category: string;
+          choice_id: string | null;
+          client_id: string;
+          created_at: string;
+          id: string;
+          mode: string;
+          quality: Database['public']['Enums']['answer_quality'];
+          response_ms: number | null;
+          scenario_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at: string;
+          category: string;
+          choice_id?: string | null;
+          client_id: string;
+          created_at?: string;
+          id?: string;
+          mode?: string;
+          quality: Database['public']['Enums']['answer_quality'];
+          response_ms?: number | null;
+          scenario_id: string;
+          user_id: string;
+        };
+        Update: {
+          answered_at?: string;
+          category?: string;
+          choice_id?: string | null;
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          mode?: string;
+          quality?: Database['public']['Enums']['answer_quality'];
+          response_ms?: number | null;
+          scenario_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'attempts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       drill_sessions: {
         Row: {
           best_streak: number;
           created_at: string;
+          current_streak: number;
           id: string;
           scenarios_mastered: number;
           total_attempts: number;
@@ -23,6 +75,7 @@ export type Database = {
         Insert: {
           best_streak?: number;
           created_at?: string;
+          current_streak?: number;
           id?: string;
           scenarios_mastered?: number;
           total_attempts?: number;
@@ -33,6 +86,7 @@ export type Database = {
         Update: {
           best_streak?: number;
           created_at?: string;
+          current_streak?: number;
           id?: string;
           scenarios_mastered?: number;
           total_attempts?: number;
@@ -460,11 +514,11 @@ export type Database = {
       leaderboard_stats: {
         Row: {
           accuracy_pct: number | null;
-          best_streak: number | null;
+          best_streak: number;
           display_name: string | null;
-          scenarios_mastered: number | null;
-          total_attempts: number | null;
-          user_id: string | null;
+          scenarios_mastered: number;
+          total_attempts: number;
+          user_id: string;
         };
         ComputedFields: never;
         Relationships: [
@@ -480,14 +534,14 @@ export type Database = {
       team_leaderboard_stats: {
         Row: {
           accuracy_pct: number | null;
-          best_streak: number | null;
+          best_streak: number;
           display_name: string | null;
-          joined_at: string | null;
-          role: Database['public']['Enums']['team_role'] | null;
-          scenarios_mastered: number | null;
-          team_id: string | null;
-          total_attempts: number | null;
-          user_id: string | null;
+          joined_at: string;
+          role: Database['public']['Enums']['team_role'];
+          scenarios_mastered: number;
+          team_id: string;
+          total_attempts: number;
+          user_id: string;
         };
         ComputedFields: never;
         Relationships: [
@@ -540,12 +594,23 @@ export type Database = {
         Returns: undefined;
       };
       admin_set_user_role: {
-        Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
+        Args: {
+          p_role: Database['public']['Enums']['user_role'];
+          p_user_id: string;
+        };
         Returns: undefined;
       };
-      create_club: { Args: { p_name: string; p_sport?: string }; Returns: string };
+      create_club: {
+        Args: { p_name: string; p_sport?: string };
+        Returns: string;
+      };
       create_club_team: {
-        Args: { p_level?: string; p_name: string; p_org_id: string; p_season?: string };
+        Args: {
+          p_level?: string;
+          p_name: string;
+          p_org_id: string;
+          p_season?: string;
+        };
         Returns: string;
       };
       create_invite: {
@@ -620,6 +685,44 @@ export type Database = {
           user_role: Database['public']['Enums']['team_role'];
         }[];
       };
+      get_player_answers: {
+        Args: { p_limit?: number; p_team_id: string; p_user_id: string };
+        Returns: {
+          answered_at: string;
+          category: string;
+          id: string;
+          quality: Database['public']['Enums']['answer_quality'];
+          response_ms: number;
+          scenario_id: string;
+        }[];
+      };
+      get_team_answer_summary: {
+        Args: { p_days?: number; p_team_id: string };
+        Returns: {
+          answers: number;
+          avg_response_ms: number;
+          bad: number;
+          best: number;
+          display_name: string;
+          last_answered_at: string;
+          ok: number;
+          team_role: Database['public']['Enums']['team_role'];
+          timeouts: number;
+          user_id: string;
+        }[];
+      };
+      get_team_category_stats: {
+        Args: { p_days?: number; p_team_id: string };
+        Returns: {
+          answers: number;
+          bad: number;
+          best: number;
+          category: string;
+          ok: number;
+          timeouts: number;
+          user_id: string;
+        }[];
+      };
       get_team_join_requests: {
         Args: { p_team_id: string };
         Returns: {
@@ -637,14 +740,14 @@ export type Database = {
         Args: { p_team_id: string };
         Returns: {
           accuracy_pct: number | null;
-          best_streak: number | null;
+          best_streak: number;
           display_name: string | null;
-          joined_at: string | null;
-          role: Database['public']['Enums']['team_role'] | null;
-          scenarios_mastered: number | null;
-          team_id: string | null;
-          total_attempts: number | null;
-          user_id: string | null;
+          joined_at: string;
+          role: Database['public']['Enums']['team_role'];
+          scenarios_mastered: number;
+          team_id: string;
+          total_attempts: number;
+          user_id: string;
         }[];
         SetofOptions: {
           from: '*';
@@ -681,9 +784,26 @@ export type Database = {
           use_count: number;
         }[];
       };
-      refresh_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
-      refresh_team_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
-      remove_club_member: { Args: { p_org_id: string; p_user_id: string }; Returns: undefined };
+      record_answers: {
+        Args: { p_answers: Json };
+        Returns: {
+          client_id: string;
+          quality: Database['public']['Enums']['answer_quality'];
+          status: string;
+        }[];
+      };
+      refresh_leaderboard: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      refresh_team_leaderboard: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      remove_club_member: {
+        Args: { p_org_id: string; p_user_id: string };
+        Returns: undefined;
+      };
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
       set_club_member_role: {
         Args: {
@@ -693,6 +813,22 @@ export type Database = {
         };
         Returns: undefined;
       };
+      uuid_generate_v1: { Args: Record<PropertyKey, never>; Returns: string };
+      uuid_generate_v1mc: { Args: Record<PropertyKey, never>; Returns: string };
+      uuid_generate_v3: {
+        Args: { name: string; namespace: string };
+        Returns: string;
+      };
+      uuid_generate_v4: { Args: Record<PropertyKey, never>; Returns: string };
+      uuid_generate_v5: {
+        Args: { name: string; namespace: string };
+        Returns: string;
+      };
+      uuid_nil: { Args: Record<PropertyKey, never>; Returns: string };
+      uuid_ns_dns: { Args: Record<PropertyKey, never>; Returns: string };
+      uuid_ns_oid: { Args: Record<PropertyKey, never>; Returns: string };
+      uuid_ns_url: { Args: Record<PropertyKey, never>; Returns: string };
+      uuid_ns_x500: { Args: Record<PropertyKey, never>; Returns: string };
     };
     Enums: {
       answer_quality: 'best' | 'ok' | 'bad' | 'timeout';
@@ -720,7 +856,9 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R;
@@ -744,7 +882,9 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I;
     }
@@ -767,7 +907,9 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U;
     }
@@ -790,7 +932,9 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never = never,
-> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
     ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
@@ -805,7 +949,9 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never = never,
-> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
     ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]

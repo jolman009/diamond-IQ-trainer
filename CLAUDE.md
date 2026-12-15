@@ -103,6 +103,9 @@ Schema lives in `supabase/migrations/` (Supabase CLI format). `20260610000000_ba
 - Active team: `ActiveTeamContext` + `TeamSwitcher` (sidebar / mobile Account menu); Coach and Leaderboard pages follow it.
 - Leaderboard numbers: `drill_sessions` totals are computed by the database from `scenario_progress` (app-sent totals are ignored); `scenario_progress` counters can only grow at a believable rate (max 25 per save); `best_streak` is capped at total correct (triggers `private.guard_drill_session`, `private.guard_scenario_progress`).
 - `RoleRoute` (`components/RoleRoute.tsx`) limits pages by profile role; admins pass every check.
+- Answer history: every answer is a row in `attempts`, saved only through `record_answers()` (the app sends which answer was picked; the database grades it against `private.scenario_keys`, ignores repeats by `client_id`, and limits saves to 30/minute and 600/day per player). `answerService` queues answers in localStorage and `syncService` sends them. `scenario_progress` counters and `drill_sessions.best_streak` are set only by `record_answers()`; the app still saves the spaced-repetition fields.
+- When scenarios are added or changed, run `pnpm db:answer-keys > supabase/migrations/<timestamp>_answer_keys.sql` and apply it, or answers to the new scenarios are rejected (`unknown_scenario`).
+- Coach dashboard (`components/coach/TeamInsights.tsx`) reads `get_team_answer_summary`, `get_team_category_stats`, `get_player_answers` (team owners/admins and club admins only).
 
 ## Deployment
 

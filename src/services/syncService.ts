@@ -6,10 +6,12 @@ import {
   loadOrCreateSession,
   resetSession,
 } from './sessionService';
+import { flushAnswers, queueAnswer, type QueuedAnswer } from './answerService';
 import { refreshLeaderboardView } from './leaderboardService';
 import { refreshTeamLeaderboard } from './teamService';
 
 const SYNC_DEBOUNCE_MS = 2000; // 2 second debounce
+const ANSWER_RETRY_MS = 60000; // try waiting answers again after a minute
 const LOCAL_STORAGE_KEY = 'adaptive-trainer-session';
 
 /**
@@ -31,6 +33,7 @@ class SyncService {
   private sessionId: string | null = null;
   private isSyncing = false;
   private listeners: Set<(syncing: boolean) => void> = new Set();
+  private answerRetry: ReturnType<typeof setTimeout> | null = null;
 
   /**
    * Initialize sync service with user credentials
@@ -39,7 +42,19 @@ class SyncService {
     this.userId = userId;
     const session = await loadOrCreateSession(userId);
     this.sessionId = session.id;
+    // Send any answers left over from last time (e.g. given while offline).
+    this.scheduleSyncDebounced();
     return session;
+  }
+
+  /**
+   * Record an answer in the answer history. It is queued locally first and
+   * sent with the next sync, so it survives going offline.
+   */
+  queueAnswer(answer: Omit<QueuedAnswer, 'clientId' | 'answeredAt' | 'userId'>): void {
+    if (!isSupabaseConfigured || !this.userId) return;
+    queueAnswer({ ...answer, userId: this.userId });
+    this.scheduleSyncDebounced();
   }
 
   /**
@@ -98,7 +113,7 @@ class SyncService {
     }
 
     this.syncTimeout = setTimeout(() => {
-      this.performSync();
+      void this.performSync();
     }, SYNC_DEBOUNCE_MS);
   }
 
@@ -119,16 +134,20 @@ class SyncService {
     this.isSyncing = true;
     this.notifyListeners(true);
 
-    try {
-      const changes = { ...this.pendingChanges };
-      this.pendingChanges = { progress: {} };
+    const changes = this.pendingChanges;
+    this.pendingChanges = { progress: {} };
 
-      // Batch save progress updates
+    try {
+      // Answers first: the database counts them toward the leaderboard.
+      const answers = await flushAnswers(this.userId);
+      if (answers.waiting > 0) this.scheduleAnswerRetry();
+
+      // Batch save the spaced-repetition schedule
       if (Object.keys(changes.progress).length > 0) {
         await batchSaveProgress(this.userId, this.sessionId, changes.progress);
       }
 
-      // Update best streak if changed
+      // Update best streak if changed (the database only accepts a reset to 0)
       if (changes.bestStreak !== undefined) {
         await updateBestStreak(this.sessionId, changes.bestStreak);
       }
@@ -139,15 +158,24 @@ class SyncService {
       refreshTeamLeaderboard().catch(console.error);
     } catch (error) {
       console.error('Sync failed:', error);
-      // Re-queue failed changes
-      this.pendingChanges.progress = {
-        ...this.pendingChanges.progress,
-        ...this.pendingChanges.progress,
+      // Put the failed changes back, without overwriting anything newer.
+      this.pendingChanges = {
+        progress: { ...changes.progress, ...this.pendingChanges.progress },
+        bestStreak: this.pendingChanges.bestStreak ?? changes.bestStreak,
       };
+      this.scheduleAnswerRetry();
     } finally {
       this.isSyncing = false;
       this.notifyListeners(false);
     }
+  }
+
+  private scheduleAnswerRetry(): void {
+    if (this.answerRetry) return;
+    this.answerRetry = setTimeout(() => {
+      this.answerRetry = null;
+      void this.performSync();
+    }, ANSWER_RETRY_MS);
   }
 
   /**
@@ -173,6 +201,8 @@ class SyncService {
     this.pendingChanges = { progress: {} };
 
     if (this.userId && this.sessionId) {
+      // Save answers given before the reset first, so they don't count after it.
+      await flushAnswers(this.userId).catch(console.error);
       await resetSession(this.userId, this.sessionId);
     }
 
