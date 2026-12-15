@@ -89,6 +89,7 @@ export const BaseballField: React.FC<BaseballFieldProps> = ({
       case 'cutoff-cf-2b': return { x: 41, y: 21 };
       case 'cutoff-rf-2b': return { x: 62, y: 27 };
       case 'cutoff-cf-3b': return { x: 37, y: 33 };
+      case 'cutoff-rf-3b': return { x: 48, y: 41 };
       case 'cutoff-lf-home': return { x: 34, y: 50 };
       case 'cutoff-cf-home': return { x: 50, y: 48 };
       case 'cutoff-rf-home': return { x: 63, y: 55 };

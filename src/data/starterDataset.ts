@@ -71,6 +71,19 @@ const SINGLE_CF_R1: PlayerMovement[] = [
   { position: 'c', target: 'home' },
 ];
 
+// Single to right, runner on first: the play is at third
+const SINGLE_RF_R1: PlayerMovement[] = [
+  { position: 'rf', target: 'rf-front' },
+  { position: 'cf', target: 'rf' },
+  { position: 'lf', target: 'backup-3b-deep' },
+  { position: 'ss', target: 'cutoff-rf-3b' },
+  { position: '2b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: '1b', target: '1base' },
+  { position: 'p', target: 'backup-3b' },
+  { position: 'c', target: 'home' },
+];
+
 // Single to left, runner on second: the play is at home
 const SINGLE_LF_R2: PlayerMovement[] = [
   { position: 'lf', target: 'lf-front' },
@@ -91,6 +104,19 @@ const SINGLE_CF_R2: PlayerMovement[] = [
   { position: 'rf', target: 'backup-cf-right' },
   { position: '1b', target: 'cutoff-cf-home' },
   { position: 'ss', target: 'cutoff-cf-3b' },
+  { position: '2b', target: '2base' },
+  { position: '3b', target: '3base' },
+  { position: 'p', target: 'backup-home' },
+  { position: 'c', target: 'home' },
+];
+
+// Single to right, runner on second: the play is at home
+const SINGLE_RF_R2: PlayerMovement[] = [
+  { position: 'rf', target: 'rf-front' },
+  { position: 'cf', target: 'rf' },
+  { position: 'lf', target: 'backup-3b-deep' },
+  { position: '1b', target: 'cutoff-rf-home' },
+  { position: 'ss', target: 'cutoff-rf-3b' },
   { position: '2b', target: '2base' },
   { position: '3b', target: '3base' },
   { position: 'p', target: 'backup-home' },
@@ -826,42 +852,50 @@ export const STARTER_DATASET: ScenarioPack = {
       category: 'throwing-accuracy',
       title: 'Single to Right Field, Runner on First',
       description:
-        'Runner on first, one out. Single to right field. Runner is trying to advance to third.',
+        'Runner on first, one out. Single to right field. The runner is rounding second and trying for third. The shortstop is your cutoff, lined up between you and third base.',
       outs: 1,
       runners: ['1b'],
+      ballLocation: 'rf-front',
       question: 'Where do you throw the ball?',
       best: {
         id: 'baseball-008-best',
-        label: 'Throw to second base to cut off the runner',
-        description: 'Get the runner coming from first. Prevent him from taking third.',
+        label: 'Throw toward third base, low and through the shortstop (your cutoff)',
+        description:
+          'The lead runner is the one to stop. A low throw on line with third gives the team a play there.',
         coaching_cue:
-          'Hit the cutoff man or throw directly to second. Aggressive play to prevent extra base.',
+          'Runner on first and a single to right: the throw goes toward third. Hit the cutoff in the chest. He lets it go for the play at third, or cuts it to hold the batter at first.',
         animation: {
-          ballStart: 'rf',
+          ballStart: 'rf-front',
           ballEnd: '3base',
-          playerMovements: [{ position: '3b', target: '3base' }],
+          playerMovements: SINGLE_RF_R1,
+          runnerMovements: [{ from: '1b', to: '2b' }],
         },
       },
       ok: {
         id: 'baseball-008-ok',
-        label: 'Throw to home plate',
-        description: 'Prevents a potential advance to home if the play is mishandled.',
+        label: 'Throw to second base',
+        description:
+          'Keeps the batter at first, but the lead runner takes third without a throw.',
         coaching_cue:
-          'Secondary play. Primary is to stop him at second, not worry about home.',
+          'Second base is the right throw only when you have no chance at third. Throw ahead of the lead runner first.',
         animation: {
-          ballStart: 'rf',
-          ballEnd: 'home',
+          ballStart: 'rf-front',
+          ballEnd: '2base',
+          playerMovements: SINGLE_RF_R1,
+          runnerMovements: [{ from: '1b', to: '3b' }],
         },
       },
       bad: {
         id: 'baseball-008-bad',
         label: 'Hold the ball and make no throw',
-        description: 'Runner will take an extra base if you do not challenge him.',
+        description: 'The lead runner takes third, and the batter may take second behind him.',
         coaching_cue:
-          'Always be aggressive on the throw. Do not let the runner dictate the pace.',
+          'Get the ball in fast. Field it, set your feet, and throw to the cutoff lined up with third.',
         animation: {
-          ballStart: 'rf',
-          ballEnd: 'rf',
+          ballStart: 'rf-front',
+          ballEnd: 'rf-front',
+          playerMovements: SINGLE_RF_R1,
+          runnerMovements: [{ from: '1b', to: '3b' }],
         },
       },
       difficulty: 'medium',
@@ -876,41 +910,51 @@ export const STARTER_DATASET: ScenarioPack = {
       category: 'cutoff-relay',
       title: 'Cutoff Assignment on a Single to Right',
       description:
-        'Runner on second base. Single to right field. Catcher must position for the cutoff or relay throw.',
+        'Runner on second base, one out. Single to right field and the runner is trying to score. You are the catcher.',
       outs: 1,
       runners: ['2b'],
+      ballLocation: 'rf-front',
       question: 'Where should the catcher position himself?',
       best: {
         id: 'baseball-009-best',
-        label: 'Move up the line toward the pitcher\'s mound as a cutoff',
-        description: 'Be in position to receive the throw from the outfielder and relay.',
+        label: 'Stay at home plate and direct the first baseman, who is the cutoff',
+        description:
+          'Home plate is never left open with a runner coming home. The first baseman lines up between right field and the plate.',
         coaching_cue:
-          'Cutoff man is the relay point. Position yourself between the outfielder and the base.',
+          'Line up the cutoff with your voice ("left", "right"). Then call "Cut!" or say nothing and let the throw come through to you.',
         animation: {
-          ballStart: 'rf',
-          ballEnd: 'p',
-          playerMovements: [{ position: 'c', target: 'p' }],
+          ballStart: 'rf-front',
+          ballEnd: 'home',
+          playerMovements: SINGLE_RF_R2,
+          runnerMovements: [{ from: '2b', to: 'home' }],
         },
       },
       ok: {
         id: 'baseball-009-ok',
-        label: 'Stay at home plate and prepare to receive a throw',
-        description: 'If the runner is heading home, stay and be ready.',
-        coaching_cue: 'Runner on second might try to score. Be ready, but moving up is ideal.',
+        label: 'Stay at home plate, but leave the cutoff calls to the infielders',
+        description:
+          'Right spot, but the first baseman cannot see the runner. Without your call he has to guess whether to cut the throw.',
+        coaching_cue:
+          'The catcher sees the whole play. Home plate is yours, and so are the calls.',
         animation: {
-          ballStart: 'rf',
+          ballStart: 'rf-front',
           ballEnd: 'home',
+          playerMovements: SINGLE_RF_R2,
+          runnerMovements: [{ from: '2b', to: 'home' }],
         },
       },
       bad: {
         id: 'baseball-009-bad',
-        label: 'Stay in the batter\'s box and wait',
-        description: 'You are out of position to help on the play.',
+        label: 'Move up toward the pitcher\'s mound to be the cutoff yourself',
+        description:
+          'Home plate is left open and the runner scores without a play. The cutoff on this throw is the first baseman.',
         coaching_cue:
-          'Get out of the batter\'s box. Communicate and position for the cutoff or play.',
+          'The catcher is never the cutoff. Stay home and let the first baseman line up the throw.',
         animation: {
-          ballStart: 'rf',
-          ballEnd: 'rf',
+          ballStart: 'rf-front',
+          ballEnd: 'p',
+          playerMovements: teamMoves(SINGLE_RF_R2, [{ position: 'c', target: 'p' }]),
+          runnerMovements: [{ from: '2b', to: 'home' }],
         },
       },
       difficulty: 'hard',

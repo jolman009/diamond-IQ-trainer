@@ -43,7 +43,7 @@ export const AnimationLocationEnum = z.enum([
   'lc-gap', 'rc-gap', // Extra-base hit in the gap
   // Cutoff spots on a single: between the outfielder and the base named last
   'cutoff-lf-2b', 'cutoff-cf-2b', 'cutoff-rf-2b',
-  'cutoff-cf-3b',
+  'cutoff-cf-3b', 'cutoff-rf-3b',
   'cutoff-lf-home', 'cutoff-cf-home', 'cutoff-rf-home',
   // Relay (first player out) and trail (about 30 ft behind) spots on an extra-base hit
   'relay-lf-line', 'relay-lc', 'relay-rc', 'relay-rf-line',
