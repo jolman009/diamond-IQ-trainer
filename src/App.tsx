@@ -18,6 +18,8 @@ import { TeamsPage } from '@/pages/TeamsPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { AdminPage } from '@/pages/AdminPage';
 import { CoachPage } from '@/pages/CoachPage';
+import { PracticePlansPage } from '@/pages/PracticePlansPage';
+import { PracticePlanPage } from '@/pages/PracticePlanPage';
 import { ClubPage } from '@/pages/ClubPage';
 import { JoinPage } from '@/pages/JoinPage';
 import { AssignmentsPage } from '@/pages/AssignmentsPage';
@@ -100,6 +102,30 @@ function App(): JSX.Element {
                   <RoleRoute allow={['coach']}>
                     <Layout>
                       <CoachPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/coach/plans"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute allow={['coach']}>
+                    <Layout>
+                      <PracticePlansPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/coach/plans/:id"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute allow={['coach']}>
+                    <Layout>
+                      <PracticePlanPage />
                     </Layout>
                   </RoleRoute>
                 </ProtectedRoute>

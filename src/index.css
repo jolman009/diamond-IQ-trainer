@@ -96,3 +96,84 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.7);
 }
+
+/* ------------------------------------------------------------------ */
+/* Printing (practice plans): print only the .print-only sheet, on white. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  #root {
+    background: #fff !important;
+    color: #111 !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  /* Let the app shell grow to the full plan instead of one screen. */
+  .h-screen {
+    height: auto !important;
+  }
+  .overflow-hidden,
+  .overflow-y-auto {
+    overflow: visible !important;
+  }
+  .bg-background {
+    background: #fff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
+
+.print-sheet,
+.print-sheet * {
+  color: #111 !important;
+}
+.print-sheet {
+  font-family: Inter, system-ui, Helvetica, Arial, sans-serif;
+  font-size: 11pt;
+  line-height: 1.4;
+}
+.print-sheet h1 {
+  font-size: 18pt;
+  margin: 0 0 2pt;
+}
+.print-sheet h2 {
+  font-size: 12pt;
+  margin: 0;
+}
+.print-sheet .print-meta {
+  font-size: 10pt;
+  margin-bottom: 8pt;
+}
+.print-sheet .print-block {
+  border-top: 1px solid #bbb;
+  padding: 6pt 0;
+  break-inside: avoid;
+  display: grid;
+  grid-template-columns: 70pt 1fr;
+  gap: 8pt;
+}
+.print-sheet .print-time {
+  font-weight: 700;
+}
+.print-sheet ul {
+  margin: 2pt 0 0 14pt;
+  padding: 0;
+  list-style: disc;
+}
+.print-sheet .print-small {
+  font-size: 9.5pt;
+}

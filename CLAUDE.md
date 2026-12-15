@@ -31,7 +31,7 @@ npx jest src/utils/__tests__/drillEngine.test.ts  # Run a single test file
 - **Role home**: `/` — `RoleHome` sends players to `/scenarios`, coaches to `/coach`, admins to `/admin`
 - **Protected with Layout**: `/scenarios`, `/drill`, `/progress`, `/leaderboard`, `/teams`, `/assignments`, `/assignments/:id` — wrapped in `ProtectedRoute > Layout` (sidebar + nav)
 - **Invite links**: `/join/:token` — public; signed-out visitors are sent to sign in and the invite is remembered (`RoleHome` brings them back)
-- **Role-limited**: `/coach` and `/club` (coach, admin) and `/admin` (admin) — wrapped in `ProtectedRoute > RoleRoute > Layout`. Admin actions go through `admin_*` database functions that re-check the role server-side.
+- **Role-limited**: `/coach`, `/coach/plans`, `/coach/plans/:id` and `/club` (coach, admin) and `/admin` (admin) — wrapped in `ProtectedRoute > RoleRoute > Layout`. Admin actions go through `admin_*` database functions that re-check the role server-side.
 
 `ProtectedRoute` checks auth state from `AuthContext`, redirects unauthenticated users to `/welcome`, and redirects users who haven't completed onboarding to `/onboarding`.
 
@@ -107,6 +107,7 @@ Schema lives in `supabase/migrations/` (Supabase CLI format). `20260610000000_ba
 - When scenarios are added or changed, run `pnpm db:answer-keys > supabase/migrations/<timestamp>_answer_keys.sql` and apply it, or answers to the new scenarios are rejected (`unknown_scenario`).
 - Assignments: `assignments` (one team, a list of `scenario_ids`, mode `quiz` = timed / first answer scores, or `practice` = untimed; optional scouting `opponent` + `tendencies`). No direct table access; coaches use `create_assignment`, `archive_assignment`, `get_team_assignments`, `get_assignment_results`; players use `get_my_assignments`. Answers carry `assignment_id` through `record_answers()` (linked only if the player is on the team and the scenario is in the list). Scouting tendencies → scenarios live in `src/data/scoutingTendencies.ts` (matched by category and words in the title/question). Pages: Coach page `AssignmentsPanel`, player `/assignments` and `/assignments/:id`.
 - Coach dashboard (`components/coach/TeamInsights.tsx`) reads `get_team_answer_summary`, `get_team_category_stats`, `get_player_answers` (team owners/admins and club admins only).
+- Practice plans: `practice_plans` (one team; ordered `blocks` JSON checked by `types/practicePlan.ts`; optional `followup_assignment_id`). No direct table access; coaches use `get_team_plan_inputs` (answers per scenario, newer weigh more, players only), `save_practice_plan`, `get_team_practice_plans`, `get_practice_plan`, `archive_practice_plan`. The drill library is app data (`src/data/practiceDrills.ts`, referenced by id); the suggestion logic is `utils/practicePlanEngine.ts` (pure, tested). Pages: `/coach/plans`, `/coach/plans/:id` (print via `.print-only` in `index.css`).
 
 ## Deployment
 

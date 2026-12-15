@@ -13,7 +13,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { Check, ClipboardList, Copy, Users } from 'lucide-react';
+import { Check, ClipboardList, Copy, NotebookPen, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useActiveTeam } from '@/contexts/ActiveTeamContext';
 import { checkPremiumStatus, getTeamMembers, getUserTeams } from '@/services/teamService';
@@ -78,10 +78,28 @@ export const CoachPage: React.FC = () => {
           Coach
         </Typography>
       </Stack>
-      <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
-        Your teams, their join codes, assignments, and how your players are answering.
-        {teams.length > 1 && dashboardTeam && ` Showing ${dashboardTeam.team_name}; switch teams in the menu.`}
-      </Typography>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'flex-start', sm: 'center' }}
+        gap={1.5}
+        sx={{ mb: 3 }}
+      >
+        <Typography variant="body2" color="textSecondary">
+          Your teams, their join codes, assignments, and how your players are answering.
+          {teams.length > 1 && dashboardTeam && ` Showing ${dashboardTeam.team_name}; switch teams in the menu.`}
+        </Typography>
+        {teams.length > 0 && (
+          <Button
+            variant="outlined"
+            startIcon={<NotebookPen size={16} />}
+            onClick={() => void navigate('/coach/plans')}
+            sx={{ flexShrink: 0 }}
+          >
+            Practice plans
+          </Button>
+        )}
+      </Stack>
 
       {isLoading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
