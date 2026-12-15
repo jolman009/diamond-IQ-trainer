@@ -26,11 +26,13 @@ export const ActiveTeamProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const { user } = useAuth();
   const [teams, setTeams] = useState<UserTeam[]>([]);
   const [activeTeamId, setActiveTeamIdState] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  // Starts as loading so pages don't flash "no team" before the first fetch.
+  const [isLoading, setIsLoading] = useState(isSupabaseConfigured);
 
   const refreshTeams = useCallback(async () => {
     if (!user || !isSupabaseConfigured) {
       setTeams([]);
+      setIsLoading(false);
       return;
     }
     setIsLoading(true);

@@ -323,6 +323,83 @@ export type Database = {
           },
         ];
       };
+      practice_plans: {
+        Row: {
+          archived_at: string | null;
+          blocks: Json;
+          created_at: string;
+          created_by: string | null;
+          duration_min: number;
+          focus: string[];
+          followup_assignment_id: string | null;
+          id: string;
+          note: string | null;
+          practice_date: string | null;
+          source: string;
+          status: string;
+          team_id: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          blocks?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          duration_min: number;
+          focus?: string[];
+          followup_assignment_id?: string | null;
+          id?: string;
+          note?: string | null;
+          practice_date?: string | null;
+          source?: string;
+          status?: string;
+          team_id: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          blocks?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          duration_min?: number;
+          focus?: string[];
+          followup_assignment_id?: string | null;
+          id?: string;
+          note?: string | null;
+          practice_date?: string | null;
+          source?: string;
+          status?: string;
+          team_id?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'practice_plans_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'practice_plans_followup_assignment_id_fkey';
+            columns: ['followup_assignment_id'];
+            isOneToOne: false;
+            referencedRelation: 'assignments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'practice_plans_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'teams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
@@ -675,6 +752,10 @@ export type Database = {
         Args: { p_assignment_id: string };
         Returns: undefined;
       };
+      archive_practice_plan: {
+        Args: { p_plan_id: string };
+        Returns: undefined;
+      };
       create_assignment: {
         Args: {
           p_due_at?: string;
@@ -816,6 +897,26 @@ export type Database = {
           scenario_id: string;
         }[];
       };
+      get_practice_plan: {
+        Args: { p_plan_id: string };
+        Returns: {
+          blocks: Json;
+          created_at: string;
+          created_by_name: string;
+          duration_min: number;
+          focus: string[];
+          followup_assignment_id: string;
+          id: string;
+          note: string;
+          practice_date: string;
+          source: string;
+          status: string;
+          team_id: string;
+          team_name: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       get_team_answer_summary: {
         Args: { p_days?: number; p_team_id: string };
         Returns: {
@@ -893,6 +994,40 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      get_team_plan_inputs: {
+        Args: { p_days?: number; p_team_id: string };
+        Returns: {
+          answers: number;
+          bad: number;
+          best: number;
+          category: string;
+          field_position: string;
+          ok: number;
+          players: number;
+          players_missed: number;
+          scenario_id: string;
+          timeouts: number;
+          weight: number;
+          weighted_miss: number;
+        }[];
+      };
+      get_team_practice_plans: {
+        Args: { p_team_id: string };
+        Returns: {
+          block_count: number;
+          created_at: string;
+          created_by_name: string;
+          duration_min: number;
+          focus: string[];
+          followup_assignment_id: string;
+          id: string;
+          practice_date: string;
+          source: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       get_team_roster: {
         Args: { p_team_id: string };
         Returns: {
@@ -942,6 +1077,22 @@ export type Database = {
         Returns: undefined;
       };
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
+      save_practice_plan: {
+        Args: {
+          p_blocks: Json;
+          p_duration_min: number;
+          p_focus: string[];
+          p_followup_assignment_id?: string;
+          p_note?: string;
+          p_plan_id?: string;
+          p_practice_date?: string;
+          p_source?: string;
+          p_status?: string;
+          p_team_id: string;
+          p_title: string;
+        };
+        Returns: string;
+      };
       set_club_member_role: {
         Args: {
           p_org_id: string;
@@ -981,10 +1132,7 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<
-  keyof Database,
-  'public'
->];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
@@ -1005,10 +1153,8 @@ export type Tables<
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] &
-        DefaultSchema['Views'])
-    ? (DefaultSchema['Tables'] &
-        DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R

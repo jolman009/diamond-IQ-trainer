@@ -11,6 +11,7 @@ import {
   Shield,
   ClipboardCheck,
   ClipboardList,
+  NotebookPen,
   Building2,
 } from 'lucide-react';
 import clsx from 'clsx';
@@ -67,6 +68,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     ...(role === 'coach' || role === 'admin'
       ? [
           { name: 'Coach', path: '/coach', icon: ClipboardList },
+          { name: 'Practice plans', path: '/coach/plans', icon: NotebookPen },
           { name: 'Club', path: '/club', icon: Building2 },
         ]
       : []),
@@ -98,13 +100,19 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     setShowUserMenu(false);
   };
 
-  const isActive = (path: string) => location.pathname.startsWith(path);
+  // A nav item is active on its own page and the pages under it, unless a
+  // more specific item matches (Practice plans under Coach).
+  const onPath = (path: string) =>
+    location.pathname === path || location.pathname.startsWith(`${path}/`);
+  const isActive = (path: string) =>
+    onPath(path) &&
+    !navItems.some((item) => item.path !== path && item.path.startsWith(`${path}/`) && onPath(item.path));
 
   return (
     <div className="flex h-screen w-full bg-background text-white overflow-hidden">
       {/* Desktop Sidebar */}
       {/* The sidebar scrolls on short windows so Sign Out is always reachable. */}
-      <aside className="w-64 shrink-0 glass hidden md:flex flex-col border-r border-white/10 overflow-y-auto">
+      <aside className="no-print w-64 shrink-0 glass hidden md:flex flex-col border-r border-white/10 overflow-y-auto">
         <Link to="/" className="px-6 pt-6 pb-2 flex items-center" aria-label="Diamond IQ home">
           <DiamondIQLogo variant="horizontal" height={56} />
         </Link>
@@ -157,10 +165,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto relative">
-        <div className="absolute inset-0 bg-radial-gradient pointer-events-none" />
+        <div className="no-print absolute inset-0 bg-radial-gradient pointer-events-none" />
         <div className="relative z-10">
           {/* Mobile Header */}
-          <div className="md:hidden relative flex items-center justify-center p-4 border-b border-white/10">
+          <div className="no-print md:hidden relative flex items-center justify-center p-4 border-b border-white/10">
             <Link to="/" aria-label="Diamond IQ home">
               <DiamondIQLogo variant="horizontal" height={36} />
             </Link>
@@ -179,7 +187,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 glass-dark border-t border-white/10 z-50">
+      <nav className="no-print md:hidden fixed bottom-0 left-0 right-0 glass-dark border-t border-white/10 z-50">
         <div className="flex items-center justify-around py-2 px-1">
           {mobileNavItems.map((item) => {
             const Icon = item.icon;
