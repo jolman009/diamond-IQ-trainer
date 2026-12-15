@@ -11,6 +11,8 @@ This folder holds the database for Diamond IQ as code.
   - `20261214074554_lock_leaderboard_stats.sql` – players can't edit their own leaderboard numbers.
   - `20261215054109_answer_history.sql` – every answer saved and graded by the database; coach dashboard functions.
   - `20261215062149_coach_assignments.sql` – coach assignments (quizzes / practice sets, with opponent scouting).
+  - `20261215162058_practice_plans.sql` – practice plans built from team answers.
+  - `20261215172902_team_defense_answer_keys.sql` – answer keys for the 18 team defense scenarios.
 - `config.jsonc` – settings for running Supabase locally with the CLI (optional).
 
 Live project: **Diamond-IQ-Trainer-v2** (project ref `jvxjfsqufiicclyeokms`).

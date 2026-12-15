@@ -7,7 +7,7 @@ interface BaseballFieldProps {
   runners: ('1b' | '2b' | '3b')[];
   highlightPosition?: Position;
   animate?: boolean;
-  ballLocation?: Position;
+  ballLocation?: Position | AnimationLocation;
   animationConfig?: AnswerAnimation;
 }
 
@@ -73,6 +73,46 @@ export const BaseballField: React.FC<BaseballFieldProps> = ({
       case 'backup-rf-foul': return { x: 90, y: 45 }; // RF: 20-30ft behind 1B on foul line
       case 'backup-lf-foul': return { x: 10, y: 45 }; // LF: 20-30ft behind 3B on foul line
       case 'backup-cf-shallow': return { x: 50, y: 18 }; // CF: shallow behind 2B area
+      // Where a hit lands or is fielded in the outfield
+      case 'lf-front': return { x: 24, y: 28 };
+      case 'cf-front': return { x: 50, y: 14 };
+      case 'rf-front': return { x: 76, y: 28 };
+      case 'shallow-lf': return { x: 30, y: 34 };
+      case 'shallow-cf': return { x: 50, y: 16 };
+      case 'shallow-rf': return { x: 70, y: 34 };
+      case 'lf-corner': return { x: 11, y: 24 };
+      case 'rf-corner': return { x: 89, y: 24 };
+      case 'lc-gap': return { x: 35, y: 11 };
+      case 'rc-gap': return { x: 65, y: 11 };
+      // Cutoff spots on a single (between the outfielder and the base named last)
+      case 'cutoff-lf-2b': return { x: 38, y: 27 };
+      case 'cutoff-cf-2b': return { x: 41, y: 21 };
+      case 'cutoff-rf-2b': return { x: 62, y: 27 };
+      case 'cutoff-cf-3b': return { x: 37, y: 33 };
+      case 'cutoff-lf-home': return { x: 34, y: 50 };
+      case 'cutoff-cf-home': return { x: 50, y: 48 };
+      case 'cutoff-rf-home': return { x: 63, y: 55 };
+      // Relay and trail spots on an extra-base hit
+      case 'relay-lf-line': return { x: 19, y: 36 };
+      case 'relay-lc': return { x: 34, y: 24 };
+      case 'relay-rc': return { x: 66, y: 24 };
+      case 'relay-rf-line': return { x: 81, y: 36 };
+      case 'trail-lf-line': return { x: 25, y: 45 };
+      case 'trail-lc': return { x: 33, y: 34 };
+      case 'trail-rc': return { x: 62, y: 33 };
+      case 'trail-rf-line': return { x: 75, y: 45 };
+      // Backing up throws and other fielders
+      case 'backup-home': return { x: 50, y: 96 };
+      case 'backup-3b-deep': return { x: 5, y: 41 };
+      case 'backup-3b-home': return { x: 30, y: 75 };
+      case 'backup-2b-right': return { x: 63, y: 23 };
+      case 'backup-2b-left': return { x: 37, y: 23 };
+      case 'backup-cf-left': return { x: 42, y: 9 };
+      case 'backup-cf-right': return { x: 58, y: 9 };
+      case 'backup-lc': return { x: 26, y: 16 };
+      case 'backup-rc': return { x: 74, y: 16 };
+      case 'mound-2b-mid': return { x: 50, y: 41 };
+      case 'trail-1b': return { x: 76, y: 67 };
       default: return { x: 50, y: 50 };
     }
   };
@@ -81,7 +121,7 @@ export const BaseballField: React.FC<BaseballFieldProps> = ({
   const animBallStart = animationConfig?.ballStart ? getCoords(animationConfig.ballStart) : null;
   const animBallEnd = animationConfig?.ballEnd ? getCoords(animationConfig.ballEnd) : null;
 
-  const ballPos = ballLocation ? getPositionCoords(ballLocation) : null;
+  const ballPos = ballLocation && ballLocation !== 'dh' ? getCoords(ballLocation) : null;
   const homePlatePos = { x: 50, y: 85 };
 
   // Field colors
@@ -141,12 +181,17 @@ export const BaseballField: React.FC<BaseballFieldProps> = ({
 
         {/* Animated Runners */}
         {animationConfig?.runnerMovements?.map((rm: RunnerMovement, idx: number) => {
-          const fromCoords = rm.from === '1b' ? { x: 80, y: 55 } :
-                            rm.from === '2b' ? { x: 50, y: 25 } :
-                            { x: 20, y: 55 }; // 3b
-          const toCoords = rm.to === '2b' ? { x: 50, y: 25 } :
-                          rm.to === '3b' ? { x: 20, y: 55 } :
-                          { x: 50, y: 85 }; // home
+          // Run the bases in order, so first-to-third goes by way of second.
+          const basePath = ['1b', '2b', '3b', 'home'] as const;
+          const baseCoords = {
+            '1b': { x: 80, y: 55 },
+            '2b': { x: 50, y: 25 },
+            '3b': { x: 20, y: 55 },
+            home: { x: 50, y: 85 },
+          };
+          const fromCoords = baseCoords[rm.from];
+          const between = basePath.slice(basePath.indexOf(rm.from), basePath.indexOf(rm.to) + 1);
+          const stops = (between.length > 1 ? between : [rm.from, rm.to]).map((b) => baseCoords[b]);
           return (
             <circle
               key={`runner-${idx}`}
@@ -159,8 +204,8 @@ export const BaseballField: React.FC<BaseballFieldProps> = ({
             >
               {animate && (
                 <>
-                  <animate attributeName="cx" from={fromCoords.x} to={toCoords.x} dur="2s" fill="freeze" begin="0s" />
-                  <animate attributeName="cy" from={fromCoords.y} to={toCoords.y} dur="2s" fill="freeze" begin="0s" />
+                  <animate attributeName="cx" values={stops.map((s) => s.x).join(';')} dur="2s" fill="freeze" begin="0s" />
+                  <animate attributeName="cy" values={stops.map((s) => s.y).join(';')} dur="2s" fill="freeze" begin="0s" />
                 </>
               )}
             </circle>

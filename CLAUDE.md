@@ -55,7 +55,7 @@ All features work without Supabase. Services gracefully degrade when env vars ar
 
 - **drillEngine.ts** — scenario selection: picks due scenarios first (sorted by lowest correctness rate, then fewest repetitions), falls back to the soonest-due scenario.
 - **leitnerAlgorithm.ts** — SM-2 spaced repetition: maps answer quality (best/ok/bad/timeout) to quality scores, adjusts interval and ease factor (1.3–2.5).
-- **starterDataset.ts** — 50+ curated `ScenarioV2` objects validated by Zod schemas at app startup.
+- **starterDataset.ts** — 60 curated `ScenarioV2` objects validated by Zod schemas at app startup. The last 18 are team defense scenarios (singles, extra-base hits, shallow pop flies, wheel play): each answer animates all nine players. Their movement lists are constants at the top of the file, changed per answer with `teamMoves()`; `ballLocation` says where the ball is drawn before the player answers. Field spots are named in `AnimationLocationEnum` (`types/scenario.ts`) and placed in `BaseballField.tsx`.
 
 ### Service Layer
 
