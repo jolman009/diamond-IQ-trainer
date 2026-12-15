@@ -18,6 +18,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useActiveTeam } from '@/contexts/ActiveTeamContext';
 import { checkPremiumStatus, getTeamMembers, getUserTeams } from '@/services/teamService';
 import { TeamInsights } from '@/components/coach/TeamInsights';
+import { AssignmentsPanel } from '@/components/coach/AssignmentsPanel';
 import type { UserTeam } from '@/types/supabase';
 
 interface RosterEntry {
@@ -78,7 +79,7 @@ export const CoachPage: React.FC = () => {
         </Typography>
       </Stack>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
-        Your teams, their join codes, and how your players are answering.
+        Your teams, their join codes, assignments, and how your players are answering.
         {teams.length > 1 && dashboardTeam && ` Showing ${dashboardTeam.team_name}; switch teams in the menu.`}
       </Typography>
 
@@ -169,6 +170,14 @@ export const CoachPage: React.FC = () => {
                 </Card>
               );
             })
+          )}
+
+          {dashboardTeam && (
+            <AssignmentsPanel
+              key={dashboardTeam.team_id}
+              teamId={dashboardTeam.team_id}
+              teamName={dashboardTeam.team_name}
+            />
           )}
 
           {dashboardTeam && <TeamInsights teamId={dashboardTeam.team_id} teamName={dashboardTeam.team_name} />}

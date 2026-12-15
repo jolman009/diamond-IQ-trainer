@@ -363,6 +363,7 @@ export const AdaptiveDrillPage: React.FC = () => {
           onAnswer={handleAnswer}
           isLoading={isLoading}
           currentStreak={stats.currentStreak}
+          waitForStart
         />
       )}
 

@@ -1,0 +1,297 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  LinearProgress,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material';
+import { AlertTriangle, ClipboardCheck, Plus, Users } from 'lucide-react';
+import { useActiveTeam } from '@/contexts/ActiveTeamContext';
+import {
+  dueLabel,
+  getAssignmentResults,
+  getTeamAssignments,
+  type AssignmentResult,
+  type TeamAssignment,
+} from '@/services/assignmentService';
+import { tendencyLabel } from '@/data/scoutingTendencies';
+import { CreateAssignmentDialog } from './CreateAssignmentDialog';
+import { ResultsDialog } from './AssignmentsPanel';
+
+interface Row {
+  assignment: TeamAssignment;
+  results: AssignmentResult[];
+}
+
+/** Share of first answers that were the best play, over players who answered. */
+function averageScore(results: AssignmentResult[]): number | null {
+  const answered = results.reduce((n, r) => n + r.answered, 0);
+  if (answered === 0) return null;
+  return results.reduce((n, r) => n + r.best, 0) / answered;
+}
+
+const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%`);
+
+/**
+ * The coach's Assignments page: results and analytics for the assignments
+ * they gave one team (the team in the switcher, or their first team).
+ */
+export const CoachAssignmentsDashboard: React.FC = () => {
+  const navigate = useNavigate();
+  const { teams, activeTeam } = useActiveTeam();
+  const coached = useMemo(
+    () => teams.filter((t) => t.user_role === 'owner' || t.user_role === 'admin'),
+    [teams]
+  );
+  const team = coached.find((t) => t.team_id === activeTeam?.team_id) ?? coached[0];
+
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [resultsFor, setResultsFor] = useState<TeamAssignment | null>(null);
+
+  const load = useCallback(async () => {
+    if (!team) return;
+    setRows(null);
+    const res = await getTeamAssignments(team.team_id);
+    if (res.error) {
+      setError(res.error);
+      setRows([]);
+      return;
+    }
+    const results = await Promise.all(res.assignments.map((a) => getAssignmentResults(a.id)));
+    setError(results.find((r) => r.error)?.error ?? null);
+    setRows(res.assignments.map((a, i) => ({ assignment: a, results: results[i]?.results ?? [] })));
+  }, [team]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (!team) {
+    return (
+      <Card>
+        <CardContent sx={{ textAlign: 'center', py: 5 }}>
+          <Users size={40} style={{ opacity: 0.5, marginBottom: 12 }} />
+          <Typography variant="h6" gutterBottom>
+            You aren't coaching a team yet
+          </Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
+            Once you have a team, you can give it quizzes and see the results here.
+          </Typography>
+          <Button variant="contained" onClick={() => void navigate('/coach')}>
+            Go to Coach
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Team-wide numbers across all open assignments.
+  const all = rows ?? [];
+  const slots = all.reduce((n, r) => n + r.assignment.players, 0);
+  const finished = all.reduce((n, r) => n + r.assignment.players_finished, 0);
+  const overall = averageScore(all.flatMap((r) => r.results));
+  const behind = all.flatMap((r) => {
+    const due = dueLabel(r.assignment.due_at);
+    if (due !== 'Overdue' && due !== 'Due today' && due !== 'Due tomorrow') return [];
+    return r.results
+      .filter((p) => p.answered < p.total)
+      .map((p) => ({ name: p.display_name || 'Unnamed', title: r.assignment.title, due: due, left: p.total - p.answered }));
+  });
+
+  const tiles = [
+    { label: 'OPEN ASSIGNMENTS', value: String(all.length) },
+    { label: 'COMPLETION', value: slots > 0 ? `${Math.round((finished / slots) * 100)}%` : '—', sub: `${finished} of ${slots} finished` },
+    { label: 'AVERAGE SCORE', value: pct(overall), sub: 'best play on first try' },
+    { label: 'BEHIND (DUE SOON)', value: String(behind.length), sub: 'players not finished' },
+  ];
+
+  return (
+    <Stack spacing={3}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
+        <Typography variant="body2" color="textSecondary">
+          Results for <b>{team.team_name}</b>
+          {coached.length > 1 && '. Switch teams in the menu.'}
+        </Typography>
+        <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setCreating(true)}>
+          New assignment
+        </Button>
+      </Stack>
+
+      {error && <Alert severity="error">{error}</Alert>}
+
+      {!rows ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+          <CircularProgress />
+        </Box>
+      ) : (
+        <>
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+            }}
+          >
+            {tiles.map((t) => (
+              <Card key={t.label} variant="outlined">
+                <CardContent sx={{ py: 2, '&:last-child': { pb: 2 } }}>
+                  <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>
+                    {t.label}
+                  </Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                    {t.value}
+                  </Typography>
+                  {t.sub && (
+                    <Typography variant="caption" color="textSecondary">
+                      {t.sub}
+                    </Typography>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </Box>
+
+          {behind.length > 0 && (
+            <Alert severity="warning" icon={<AlertTriangle size={20} />}>
+              <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+                Not finished, and due soon or overdue
+              </Typography>
+              {behind.slice(0, 8).map((b) => (
+                <Typography key={`${b.name}-${b.title}`} variant="body2">
+                  {b.name}: {b.title} ({b.left} left, {b.due.toLowerCase()})
+                </Typography>
+              ))}
+              {behind.length > 8 && (
+                <Typography variant="body2">and {behind.length - 8} more</Typography>
+              )}
+            </Alert>
+          )}
+
+          <Card>
+            <CardContent>
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+                <ClipboardCheck size={20} />
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  Assignments
+                </Typography>
+              </Stack>
+              {all.length === 0 ? (
+                <Typography variant="body2" color="textSecondary">
+                  No assignments yet. Tap New assignment to build a quiz from a scouting report or pick
+                  scenarios yourself.
+                </Typography>
+              ) : (
+                <TableContainer>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Assignment</TableCell>
+                        <TableCell>Due</TableCell>
+                        <TableCell sx={{ minWidth: 150 }}>Finished</TableCell>
+                        <TableCell align="right">Avg score</TableCell>
+                        <TableCell align="right">Lowest</TableCell>
+                        <TableCell />
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {all.map(({ assignment: a, results }) => {
+                        const due = dueLabel(a.due_at);
+                        const scored = results.filter((r) => r.answered > 0);
+                        const lowest = scored.length
+                          ? scored.reduce((lo, r) => (r.best / r.answered < lo.best / lo.answered ? r : lo))
+                          : null;
+                        return (
+                          <TableRow key={a.id} hover>
+                            <TableCell>
+                              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                  {a.title}
+                                </Typography>
+                                <Chip
+                                  size="small"
+                                  label={a.mode === 'quiz' ? 'Quiz' : 'Practice'}
+                                  color={a.mode === 'quiz' ? 'primary' : 'secondary'}
+                                />
+                              </Stack>
+                              <Typography variant="caption" color="textSecondary">
+                                {a.scenario_ids.length} scenarios
+                                {a.opponent ? ` · vs ${a.opponent}` : ''}
+                                {a.tendencies.length > 0 &&
+                                  ` · ${a.tendencies.map(tendencyLabel).join(', ')}`}
+                              </Typography>
+                            </TableCell>
+                            <TableCell>
+                              {due ? (
+                                <Typography variant="body2" color={due === 'Overdue' ? 'error' : 'inherit'}>
+                                  {due.replace(/^Due /, '')}
+                                </Typography>
+                              ) : (
+                                '—'
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Typography variant="body2">
+                                {a.players_finished} of {a.players}
+                              </Typography>
+                              <LinearProgress
+                                variant="determinate"
+                                value={a.players ? (a.players_finished / a.players) * 100 : 0}
+                                sx={{ height: 5, borderRadius: 1, mt: 0.5 }}
+                              />
+                            </TableCell>
+                            <TableCell align="right">{pct(averageScore(results))}</TableCell>
+                            <TableCell align="right">
+                              {lowest ? (
+                                <Typography variant="body2">
+                                  {lowest.display_name || 'Unnamed'} ({pct(lowest.best / lowest.answered)})
+                                </Typography>
+                              ) : (
+                                '—'
+                              )}
+                            </TableCell>
+                            <TableCell align="right">
+                              <Button size="small" variant="outlined" onClick={() => setResultsFor(a)}>
+                                Results
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      <CreateAssignmentDialog
+        open={creating}
+        teamId={team.team_id}
+        teamName={team.team_name}
+        onClose={() => setCreating(false)}
+        onCreated={() => {
+          setCreating(false);
+          void load();
+        }}
+      />
+      {resultsFor && <ResultsDialog assignment={resultsFor} onClose={() => setResultsFor(null)} />}
+    </Stack>
+  );
+};

@@ -49,6 +49,20 @@ interface DrillPlayerProps {
   onAnswer: (quality: AnswerQuality, details: AnswerDetails) => void;
   isLoading?: boolean;
   currentStreak?: number;
+  /**
+   * Set by a coach's assignment: 'timed' is a quiz (timer on, no pause, no
+   * practice switch); 'untimed' is a practice set (no timer). Left out, the
+   * player chooses with the Practice Mode switch.
+   */
+  lockedTiming?: 'timed' | 'untimed';
+  /** Text on the button after the reveal (default "Next Scenario"). */
+  nextLabel?: string;
+  /**
+   * Hold the timer on the first scenario until the player taps Start, so the
+   * clock doesn't run just because the page opened. Later scenarios start
+   * right away (the player tapped Next to get there).
+   */
+  waitForStart?: boolean;
 }
 
 /**
@@ -71,13 +85,21 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
   onAnswer,
   isLoading = false,
   currentStreak = 0,
+  lockedTiming,
+  nextLabel = 'Next Scenario',
+  waitForStart = false,
 }) => {
   const [phase, setPhase] = useState<'answering' | 'revealing'>('answering');
   const [selectedQuality, setSelectedQuality] = useState<AnswerQuality | null>(null);
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [practiceMode, setPracticeMode] = useState(false);
+  const [practiceModeChoice, setPracticeMode] = useState(false);
+  const practiceMode = lockedTiming ? lockedTiming === 'untimed' : practiceModeChoice;
+  const canPause = lockedTiming !== 'timed';
+  const [waiting, setWaiting] = useState(waitForStart);
+  // Waiting for Start only matters while the timer is on.
+  const isHeld = waiting && !practiceMode;
   const [choiceOrder, setChoiceOrder] = useState<Choice[]>(shuffledChoices);
   const shownAt = useRef(Date.now());
   const answerDetails = useRef<AnswerDetails>({ choiceId: null, responseMs: 0 });
@@ -85,7 +107,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
 
   // Timer logic - disabled in practice mode
   useEffect(() => {
-    if (phase !== 'answering' || isPaused || practiceMode) return;
+    if (phase !== 'answering' || isPaused || practiceMode || isHeld) return;
 
     const interval = setInterval(() => {
       setTimeElapsed((prev) => {
@@ -98,7 +120,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [phase, isPaused, practiceMode]);
+  }, [phase, isPaused, practiceMode, isHeld]);
 
   // Reset state when scenario changes
   useEffect(() => {
@@ -118,6 +140,12 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
     setPhase('revealing');
     setIsAnimating(true);
     playAnswerSound(quality);
+  };
+
+  const startClock = () => {
+    setWaiting(false);
+    setTimeElapsed(0);
+    shownAt.current = Date.now();
   };
 
   const handleTimeout = () => {
@@ -147,7 +175,12 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
       }
 
       // Answering phase shortcuts
-      if (phase === 'answering' && !isPaused && !isLoading) {
+      if (phase === 'answering' && isHeld && (event.key === ' ' || event.key === 'Enter')) {
+        event.preventDefault();
+        startClock();
+        return;
+      }
+      if (phase === 'answering' && !isPaused && !isHeld && !isLoading) {
         switch (event.key) {
           case '1':
           case '2':
@@ -161,6 +194,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
             break;
           }
           case ' ': // Spacebar to pause/unpause
+            if (!canPause) break;
             event.preventDefault();
             setIsPaused((prev) => !prev);
             break;
@@ -186,7 +220,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [phase, isPaused, isLoading, handleNextScenario, handleReplay, choiceOrder]);
+  }, [phase, isPaused, isLoading, handleNextScenario, handleReplay, choiceOrder, canPause, isHeld]);
 
   // Get answer option based on quality
   const getAnswerOption = (quality: AnswerQuality) => {
@@ -340,27 +374,36 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
             {phase === 'answering' && (
               <Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <FormControlLabel
-                    control={
-                      <Switch
-                        checked={practiceMode}
-                        onChange={(e) => setPracticeMode(e.target.checked)}
-                        size="small"
-                        color="secondary"
-                      />
-                    }
-                    label={
-                      <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 500 }}>
-                        Practice Mode
-                      </Typography>
-                    }
-                    sx={{ m: 0 }}
-                  />
+                  {!lockedTiming && (
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          checked={practiceMode}
+                          onChange={(e) => setPracticeMode(e.target.checked)}
+                          size="small"
+                          color="secondary"
+                        />
+                      }
+                      label={
+                        <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 500 }}>
+                          Practice Mode
+                        </Typography>
+                      }
+                      sx={{ m: 0 }}
+                    />
+                  )}
+                  {lockedTiming === 'timed' && (
+                    <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 500 }}>
+                      Quiz: your first answer counts
+                    </Typography>
+                  )}
                   {!practiceMode && (
                     <Stack direction="row" spacing={0.5} alignItems="center">
-                      <IconButton size="small" onClick={() => setIsPaused(!isPaused)} sx={{ p: 0.5 }}>
-                        {isPaused ? <Play size={14} /> : <Pause size={14} />}
-                      </IconButton>
+                      {canPause && (
+                        <IconButton size="small" onClick={() => setIsPaused(!isPaused)} sx={{ p: 0.5 }}>
+                          {isPaused ? <Play size={14} /> : <Pause size={14} />}
+                        </IconButton>
+                      )}
                       <Typography variant="caption" color={timeProgress > 80 ? 'error' : 'textSecondary'}>
                         {timeElapsed}s / {maxTime}s
                       </Typography>
@@ -387,6 +430,20 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
               </Box>
             )}
 
+            {/* Start button: the clock waits for the player on the first scenario */}
+            {phase === 'answering' && isHeld && (
+              <Button
+                variant="contained"
+                size="large"
+                fullWidth
+                startIcon={<Play size={18} />}
+                onClick={startClock}
+                sx={{ py: { xs: 1.25, md: 1.5 }, fontWeight: 700 }}
+              >
+                Start the clock
+              </Button>
+            )}
+
             {/* Answer Phase */}
             {phase === 'answering' && (
               <Stack spacing={{ xs: 1.5, md: 2 }}>
@@ -398,7 +455,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
                     size="large"
                     fullWidth
                     onClick={() => handleAnswerClick(choice)}
-                    disabled={isLoading || isPaused}
+                    disabled={isLoading || isPaused || isHeld}
                     sx={{
                       py: { xs: 1.25, md: 1.5 },
                       fontWeight: 600,
@@ -490,7 +547,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
                   disabled={isLoading}
                   sx={{ py: { xs: 1.25, md: 1.5 }, fontWeight: 600, fontSize: { xs: '0.9rem', md: '1rem' } }}
                 >
-                  Next Scenario
+                  {nextLabel}
                 </Button>
               </Stack>
             )}

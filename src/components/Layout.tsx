@@ -9,6 +9,7 @@ import {
   User,
   Users,
   Shield,
+  ClipboardCheck,
   ClipboardList,
   Building2,
 } from 'lucide-react';
@@ -71,20 +72,26 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       : []),
   ];
 
+  const teamsItem = { name: 'Teams', path: '/teams', icon: Users };
   const navItems = [
     ...(isSupabaseConfigured ? roleItems : []),
+    // "Assigned" is the shorter label under the phone tab icon.
+    ...(isSupabaseConfigured
+      ? [{ name: 'Assignments', mobileName: 'Assigned', path: '/assignments', icon: ClipboardCheck }]
+      : []),
     { name: 'Scenarios', path: '/scenarios', icon: Search },
     { name: 'Training', path: '/drill', icon: Zap },
     { name: 'Progress', path: '/progress', icon: BarChart3 },
     ...(isSupabaseConfigured ? [
       { name: 'Leaderboard', path: '/leaderboard', icon: Trophy },
-      { name: 'Teams', path: '/teams', icon: Users },
+      teamsItem,
     ] : []),
   ];
 
   // The phone tab bar has room for about six tabs, so role pages (Admin, Coach)
-  // live in the Account menu there instead.
-  const mobileNavItems = navItems.filter((item) => !roleItems.includes(item));
+  // and Teams live in the Account menu there instead.
+  const menuItems = isSupabaseConfigured ? [...roleItems, teamsItem] : [];
+  const mobileNavItems = navItems.filter((item) => !menuItems.includes(item));
 
   const handleLogout = () => {
     logout();
@@ -189,7 +196,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                 )}
               >
                 <Icon className={clsx('w-6 h-6', active && 'drop-shadow-[0_0_8px_rgba(6,182,212,0.5)]')} />
-                <span className="text-xs mt-1 font-medium">{item.name}</span>
+                <span className="text-xs mt-1 font-medium">
+                  {'mobileName' in item ? item.mobileName : item.name}
+                </span>
               </Link>
             );
           })}
@@ -225,26 +234,25 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                     <RoleBadge role={user.role} />
                   </div>
                   {isSupabaseConfigured && <TeamSwitcher className="mt-3" />}
-                  {isSupabaseConfigured &&
-                    roleItems.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <Link
-                          key={item.path}
-                          to={item.path}
-                          onClick={() => setShowUserMenu(false)}
-                          className={clsx(
-                            'flex items-center space-x-2 mt-3 w-full py-2 px-3 rounded-lg transition-colors',
-                            isActive(item.path)
-                              ? 'bg-primary/15 text-primary'
-                              : 'bg-white/5 text-white hover:bg-white/10'
-                          )}
-                        >
-                          <Icon className="w-4 h-4" />
-                          <span>{item.name} page</span>
-                        </Link>
-                      );
-                    })}
+                  {menuItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        onClick={() => setShowUserMenu(false)}
+                        className={clsx(
+                          'flex items-center space-x-2 mt-3 w-full py-2 px-3 rounded-lg transition-colors',
+                          isActive(item.path)
+                            ? 'bg-primary/15 text-primary'
+                            : 'bg-white/5 text-white hover:bg-white/10'
+                        )}
+                      >
+                        <Icon className="w-4 h-4" />
+                        <span>{item.name} page</span>
+                      </Link>
+                    );
+                  })}
                   <button
                     onClick={handleLogout}
                     className="flex items-center space-x-2 mt-4 w-full py-2 px-3 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors"
