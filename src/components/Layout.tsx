@@ -14,6 +14,7 @@ import {
   NotebookPen,
   Building2,
   Heart,
+  CreditCard,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { DiamondIQLogo } from './DiamondIQLogo';
@@ -92,6 +93,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
           { name: 'Coach', path: '/coach', icon: ClipboardList },
           { name: 'Practice plans', path: '/coach/plans', icon: NotebookPen },
           { name: 'Club', path: '/club', icon: Building2 },
+          { name: 'Billing', path: '/billing', icon: CreditCard },
         ]
       : []),
   ];

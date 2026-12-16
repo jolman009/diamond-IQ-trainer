@@ -25,6 +25,7 @@ import { JoinPage } from '@/pages/JoinPage';
 import { AssignmentsPage } from '@/pages/AssignmentsPage';
 import { AssignmentPlayPage } from '@/pages/AssignmentPlayPage';
 import { ParentPage } from '@/pages/ParentPage';
+import { BillingPage } from '@/pages/BillingPage';
 
 function App(): JSX.Element {
   useEffect(() => {
@@ -139,6 +140,18 @@ function App(): JSX.Element {
                   <RoleRoute allow={['coach']}>
                     <Layout>
                       <ClubPage />
+                    </Layout>
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/billing"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute allow={['coach']}>
+                    <Layout>
+                      <BillingPage />
                     </Layout>
                   </RoleRoute>
                 </ProtectedRoute>

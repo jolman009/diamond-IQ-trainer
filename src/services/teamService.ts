@@ -23,19 +23,16 @@ let userTeamsCache: { data: UserTeam[]; timestamp: number } | null = null;
 const CACHE_TTL = 5 * 60 * 1000;
 
 /**
- * Check if user is premium
+ * Can the signed-in user create their own teams? True with a coach plan,
+ * the premium flag (set by an admin) or the admin role. Checked by the
+ * database (get_my_plan); `userId` must be the signed-in user.
  */
-export async function checkPremiumStatus(userId: string): Promise<boolean> {
+export async function checkPremiumStatus(_userId: string): Promise<boolean> {
   if (!isSupabaseConfigured || !supabase) return false;
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('is_premium')
-    .eq('id', userId)
-    .single();
-
-  if (error || !data) return false;
-  return data.is_premium;
+  const { data, error } = await supabase.rpc('get_my_plan');
+  if (error || !data?.[0]) return false;
+  return data[0].coach_plan;
 }
 
 /**
@@ -54,7 +51,7 @@ export async function createTeam(
   // Verify premium status
   const isPremium = await checkPremiumStatus(ownerId);
   if (!isPremium) {
-    return { team: null, error: 'Only premium users can create teams' };
+    return { team: null, error: 'Creating a team needs a coach plan. Open Billing to pick one.' };
   }
 
   const teamData: TeamInsert = {

@@ -131,6 +131,25 @@ export type Database = {
           },
         ];
       };
+      billing_customers: {
+        Row: {
+          created_at: string;
+          owner_key: string;
+          stripe_customer_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          owner_key: string;
+          stripe_customer_id: string;
+        };
+        Update: {
+          created_at?: string;
+          owner_key?: string;
+          stripe_customer_id?: string;
+        };
+        Relationships: [];
+      };
       drill_sessions: {
         Row: {
           best_streak: number;
@@ -605,6 +624,58 @@ export type Database = {
           },
         ];
       };
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean;
+          current_period_end: string | null;
+          organization_id: string | null;
+          plan: string;
+          status: string;
+          stripe_customer_id: string;
+          stripe_subscription_id: string;
+          updated_at: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancel_at_period_end?: boolean;
+          current_period_end?: string | null;
+          organization_id?: string | null;
+          plan: string;
+          status: string;
+          stripe_customer_id: string;
+          stripe_subscription_id: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          cancel_at_period_end?: boolean;
+          current_period_end?: string | null;
+          organization_id?: string | null;
+          plan?: string;
+          status?: string;
+          stripe_customer_id?: string;
+          stripe_subscription_id?: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'subscriptions_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'subscriptions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       team_join_requests: {
         Row: {
           id: string;
@@ -960,6 +1031,17 @@ export type Database = {
           title: string;
         }[];
       };
+      get_my_billing: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cancel_at_period_end: boolean;
+          club_name: string;
+          current_period_end: string;
+          organization_id: string;
+          plan: string;
+          status: string;
+        }[];
+      };
       get_my_children: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -988,6 +1070,14 @@ export type Database = {
           display_name: string;
           linked_at: string;
           parent_id: string;
+        }[];
+      };
+      get_my_plan: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          club_plan: boolean;
+          coach_plan: boolean;
+          via: string;
         }[];
       };
       get_my_players: {

@@ -161,7 +161,12 @@ export const TeamsPage: React.FC = () => {
     if (!user || !newTeamName.trim()) return;
 
     setError(null);
-    const result = await createTeam(user.id, newTeamName.trim(), newTeamDescription.trim() || undefined, requireApproval);
+    const result = await createTeam(
+      user.id,
+      newTeamName.trim(),
+      newTeamDescription.trim() || undefined,
+      requireApproval
+    );
 
     if (result.error) {
       setError(result.error);
@@ -216,7 +221,9 @@ export const TeamsPage: React.FC = () => {
   };
 
   const handleDeleteTeam = async (teamId: string) => {
-    if (!window.confirm('Are you sure you want to delete this team? This action cannot be undone.')) {
+    if (
+      !window.confirm('Are you sure you want to delete this team? This action cannot be undone.')
+    ) {
       return;
     }
 
@@ -248,7 +255,12 @@ export const TeamsPage: React.FC = () => {
   const handleRespondToRequest = async (request: JoinRequestWithProfile, approve: boolean) => {
     if (!selectedTeam) return;
 
-    const result = await respondToJoinRequest(request.id, selectedTeam.team_id, request.user_id, approve);
+    const result = await respondToJoinRequest(
+      request.id,
+      selectedTeam.team_id,
+      request.user_id,
+      approve
+    );
     if (result.error) {
       setError(result.error);
       return;
@@ -309,12 +321,22 @@ export const TeamsPage: React.FC = () => {
     }
   };
 
-  const canManageMembers = selectedTeam?.user_role === 'owner' || selectedTeam?.user_role === 'admin';
+  const canManageMembers =
+    selectedTeam?.user_role === 'owner' || selectedTeam?.user_role === 'admin';
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto' }}>
       {/* Page Header */}
-      <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
+      <Box
+        sx={{
+          mb: 3,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          flexWrap: 'wrap',
+          gap: 2,
+        }}
+      >
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 600 }}>
             My Teams
@@ -331,7 +353,7 @@ export const TeamsPage: React.FC = () => {
           >
             Join Team
           </Button>
-          <Tooltip title={isPremium ? '' : 'Premium feature - Upgrade to create teams'}>
+          <Tooltip title={isPremium ? '' : 'Creating teams needs a coach plan'}>
             <span>
               <Button
                 variant="contained"
@@ -361,8 +383,12 @@ export const TeamsPage: React.FC = () => {
       {/* Premium Notice */}
       {!isPremium && (
         <Alert severity="info" sx={{ mb: 3 }}>
-          <strong>Want to create teams?</strong> Upgrade to premium to create and manage your own teams.
-          You can still join teams created by premium users.
+          <strong>Want to create teams?</strong> Coaches can create and manage their own teams with
+          a coach plan.{' '}
+          <a href="/billing" style={{ color: 'inherit', fontWeight: 600 }}>
+            See plans
+          </a>
+          . Joining a team with a code is always free.
         </Alert>
       )}
 
@@ -400,7 +426,13 @@ export const TeamsPage: React.FC = () => {
           {teams.map((team) => (
             <Card key={team.team_id}>
               <CardContent>
-                <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={2}>
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  justifyContent="space-between"
+                  flexWrap="wrap"
+                  gap={2}
+                >
                   <Box sx={{ flex: 1, minWidth: 200 }}>
                     <Stack direction="row" alignItems="center" spacing={1}>
                       <Typography variant="h6" sx={{ fontWeight: 600 }}>
@@ -430,7 +462,9 @@ export const TeamsPage: React.FC = () => {
                       <Chip
                         label={team.team_code}
                         onClick={() => handleCopyCode(team.team_code)}
-                        icon={copiedCode === team.team_code ? <Check size={14} /> : <Copy size={14} />}
+                        icon={
+                          copiedCode === team.team_code ? <Check size={14} /> : <Copy size={14} />
+                        }
                         variant="outlined"
                         sx={{ fontFamily: 'monospace', letterSpacing: 1 }}
                       />
@@ -451,7 +485,12 @@ export const TeamsPage: React.FC = () => {
       )}
 
       {/* Create Team Dialog */}
-      <Dialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={createDialogOpen}
+        onClose={() => setCreateDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>Create a New Team</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ mt: 1 }}>
@@ -481,7 +520,8 @@ export const TeamsPage: React.FC = () => {
               label="Require approval for new members"
             />
             <Alert severity="info">
-              A unique join code will be generated automatically. Share it with your team members to let them join.
+              A unique join code will be generated automatically. Share it with your team members to
+              let them join.
             </Alert>
           </Stack>
         </DialogContent>
@@ -498,7 +538,12 @@ export const TeamsPage: React.FC = () => {
       </Dialog>
 
       {/* Join Team Dialog */}
-      <Dialog open={joinDialogOpen} onClose={() => setJoinDialogOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={joinDialogOpen}
+        onClose={() => setJoinDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>Join a Team</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
@@ -528,7 +573,12 @@ export const TeamsPage: React.FC = () => {
       </Dialog>
 
       {/* Manage Team Dialog */}
-      <Dialog open={manageDialogOpen} onClose={() => setManageDialogOpen(false)} maxWidth="md" fullWidth>
+      <Dialog
+        open={manageDialogOpen}
+        onClose={() => setManageDialogOpen(false)}
+        maxWidth="md"
+        fullWidth
+      >
         <DialogTitle>
           <Stack direction="row" alignItems="center" justifyContent="space-between">
             <Box>
@@ -543,7 +593,9 @@ export const TeamsPage: React.FC = () => {
                   color="error"
                   size="small"
                   startIcon={<LogOut size={16} />}
-                  onClick={() => { if (selectedTeam) void handleLeaveTeam(selectedTeam.team_id); }}
+                  onClick={() => {
+                    if (selectedTeam) void handleLeaveTeam(selectedTeam.team_id);
+                  }}
                 >
                   Leave
                 </Button>
@@ -553,7 +605,9 @@ export const TeamsPage: React.FC = () => {
                   color="error"
                   size="small"
                   startIcon={<Trash2 size={16} />}
-                  onClick={() => { if (selectedTeam) void handleDeleteTeam(selectedTeam.team_id); }}
+                  onClick={() => {
+                    if (selectedTeam) void handleDeleteTeam(selectedTeam.team_id);
+                  }}
                 >
                   Delete
                 </Button>
@@ -563,7 +617,11 @@ export const TeamsPage: React.FC = () => {
         </DialogTitle>
         <DialogContent>
           {canManageMembers && (
-            <Tabs value={activeManageTab} onChange={(_, v: number) => setActiveManageTab(v)} sx={{ mb: 2 }}>
+            <Tabs
+              value={activeManageTab}
+              onChange={(_, v: number) => setActiveManageTab(v)}
+              sx={{ mb: 2 }}
+            >
               <Tab label={`Members (${teamMembers.length})`} />
               <Tab label={`Requests (${joinRequests.length})`} />
             </Tabs>
@@ -632,62 +690,60 @@ export const TeamsPage: React.FC = () => {
                 </TableBody>
               </Table>
             </TableContainer>
+          ) : /* Requests Tab */
+          joinRequests.length === 0 ? (
+            <Alert severity="info">No pending join requests.</Alert>
           ) : (
-            /* Requests Tab */
-            joinRequests.length === 0 ? (
-              <Alert severity="info">No pending join requests.</Alert>
-            ) : (
-              <TableContainer component={Paper} variant="outlined">
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>User</TableCell>
-                      <TableCell>Requested</TableCell>
-                      <TableCell align="right">Actions</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {joinRequests.map((request) => (
-                      <TableRow key={request.id}>
-                        <TableCell>
-                          <Typography variant="body2" fontWeight={500}>
-                            {request.display_name || request.email || 'Unknown'}
+            <TableContainer component={Paper} variant="outlined">
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>User</TableCell>
+                    <TableCell>Requested</TableCell>
+                    <TableCell align="right">Actions</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {joinRequests.map((request) => (
+                    <TableRow key={request.id}>
+                      <TableCell>
+                        <Typography variant="body2" fontWeight={500}>
+                          {request.display_name || request.email || 'Unknown'}
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" alignItems="center" spacing={0.5}>
+                          <Clock size={14} />
+                          <Typography variant="body2" color="textSecondary">
+                            {new Date(request.requested_at).toLocaleDateString()}
                           </Typography>
-                        </TableCell>
-                        <TableCell>
-                          <Stack direction="row" alignItems="center" spacing={0.5}>
-                            <Clock size={14} />
-                            <Typography variant="body2" color="textSecondary">
-                              {new Date(request.requested_at).toLocaleDateString()}
-                            </Typography>
-                          </Stack>
-                        </TableCell>
-                        <TableCell align="right">
-                          <Stack direction="row" spacing={1} justifyContent="flex-end">
-                            <Button
-                              size="small"
-                              color="success"
-                              variant="contained"
-                              onClick={() => void handleRespondToRequest(request, true)}
-                            >
-                              Approve
-                            </Button>
-                            <Button
-                              size="small"
-                              color="error"
-                              variant="outlined"
-                              onClick={() => void handleRespondToRequest(request, false)}
-                            >
-                              Reject
-                            </Button>
-                          </Stack>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )
+                        </Stack>
+                      </TableCell>
+                      <TableCell align="right">
+                        <Stack direction="row" spacing={1} justifyContent="flex-end">
+                          <Button
+                            size="small"
+                            color="success"
+                            variant="contained"
+                            onClick={() => void handleRespondToRequest(request, true)}
+                          >
+                            Approve
+                          </Button>
+                          <Button
+                            size="small"
+                            color="error"
+                            variant="outlined"
+                            onClick={() => void handleRespondToRequest(request, false)}
+                          >
+                            Reject
+                          </Button>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           )}
         </DialogContent>
         <DialogActions>
@@ -696,13 +752,13 @@ export const TeamsPage: React.FC = () => {
       </Dialog>
 
       {/* Member Action Menu */}
-      <Menu
-        anchorEl={menuAnchor}
-        open={Boolean(menuAnchor)}
-        onClose={() => setMenuAnchor(null)}
-      >
+      <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
         {menuMember?.role === 'member' && (
-          <MenuItem onClick={() => { if (menuMember) void handleUpdateRole(menuMember.user_id, 'admin'); }}>
+          <MenuItem
+            onClick={() => {
+              if (menuMember) void handleUpdateRole(menuMember.user_id, 'admin');
+            }}
+          >
             <ListItemIcon>
               <Shield size={16} />
             </ListItemIcon>
@@ -710,7 +766,11 @@ export const TeamsPage: React.FC = () => {
           </MenuItem>
         )}
         {menuMember?.role === 'admin' && (
-          <MenuItem onClick={() => { if (menuMember) void handleUpdateRole(menuMember.user_id, 'member'); }}>
+          <MenuItem
+            onClick={() => {
+              if (menuMember) void handleUpdateRole(menuMember.user_id, 'member');
+            }}
+          >
             <ListItemIcon>
               <User size={16} />
             </ListItemIcon>
@@ -718,7 +778,12 @@ export const TeamsPage: React.FC = () => {
           </MenuItem>
         )}
         <Divider />
-        <MenuItem onClick={() => { if (menuMember) void handleRemoveMember(menuMember.user_id); }} sx={{ color: 'error.main' }}>
+        <MenuItem
+          onClick={() => {
+            if (menuMember) void handleRemoveMember(menuMember.user_id);
+          }}
+          sx={{ color: 'error.main' }}
+        >
           <ListItemIcon>
             <UserMinus size={16} color="inherit" />
           </ListItemIcon>

@@ -86,7 +86,9 @@ export const ClubPage: React.FC = () => {
 
   const club = clubs.find((c) => c.club_id === clubId) ?? null;
   const isClubAdmin = club?.my_role === 'admin';
-  const canCreateClub = user?.isPremium === true || user?.role === 'admin';
+  // Any coach can start a club; adding teams to it needs a club plan (Billing).
+  const canCreateClub =
+    user?.role === 'coach' || user?.role === 'admin' || user?.isPremium === true;
   const coachedTeams = teams.filter(
     (t) => t.my_team_role === 'owner' || t.my_team_role === 'admin'
   );

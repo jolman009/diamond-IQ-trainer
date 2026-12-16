@@ -11,7 +11,7 @@ module.exports = {
     'plugin:react-hooks/recommended',
     'prettier',
   ],
-  ignorePatterns: ['dist', '.eslintrc.cjs', 'node_modules', 'src/types/database.generated.ts'],
+  ignorePatterns: ['dist', '.eslintrc.cjs', 'node_modules', 'src/types/database.generated.ts', 'supabase/functions'],
   parser: '@typescript-eslint/parser',
   parserOptions: {
     ecmaVersion: 'latest',
