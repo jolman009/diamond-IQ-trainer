@@ -17,9 +17,11 @@ pnpm lint:fix     # ESLint with auto-fix
 pnpm format       # Prettier formatting
 
 # Tests
-npx jest                                    # Run all tests
+pnpm test                                   # Run all tests (jest)
 npx jest src/utils/__tests__/drillEngine.test.ts  # Run a single test file
 ```
+
+CI: `.github/workflows/checks.yml` runs `pnpm type-check`, `pnpm lint` and `pnpm test` on every pull request and push to `main`. Lint must have 0 errors (warnings are allowed).
 
 ## Architecture
 
