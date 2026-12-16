@@ -13,7 +13,7 @@ import {
  * access. The player makes a code and the parent types it into their
  * own Diamond IQ parent account.
  */
-export const ParentAccessCard: React.FC = () => {
+export const ParentAccessCard: React.FC<{ inDialog?: boolean }> = ({ inDialog = false }) => {
   const [parents, setParents] = useState<LinkedParent[]>([]);
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export const ParentAccessCard: React.FC = () => {
   };
 
   return (
-    <Card sx={{ mt: 3 }}>
+    <Card sx={inDialog ? { boxShadow: 'none', background: 'transparent' } : { mt: 3 }}>
       <CardContent>
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
           <Heart size={20} />

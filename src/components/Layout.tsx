@@ -20,6 +20,7 @@ import { DiamondIQLogo } from './DiamondIQLogo';
 import { TeamSwitcher } from './TeamSwitcher';
 import { MigrationPrompt } from './MigrationPrompt';
 import { ReminderBanner } from './ReminderBanner';
+import { ParentAccessDialog } from './ParentAccessDialog';
 import { usePlayerReminders } from '@/hooks/usePlayerReminders';
 import { useAuth } from '@/contexts/AuthContext';
 import { shouldPromptMigration } from '@/services/migrationService';
@@ -67,6 +68,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { user, logout } = useAuth();
   const [showMigration, setShowMigration] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showParentAccess, setShowParentAccess] = useState(false);
   const { reminders, visible: visibleReminders, dismiss: dismissReminder } = usePlayerReminders();
   // Not on the assignment pages themselves: the player is already there.
   const showReminderBanner = !location.pathname.startsWith('/assignments');
@@ -96,6 +98,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   const teamsItem = { name: 'Teams', path: '/teams', icon: Users };
   const isParent = role === 'parent';
+  // Players can give a parent read-only access from the account area.
+  const canShareWithParent = isSupabaseConfigured && role === 'player';
   const navItems = isParent
     ? [
         // Parents follow their players; they can still try the drills themselves.
@@ -178,6 +182,15 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               <p className="text-sm font-semibold text-white truncate mt-1">
                 {user.email}
               </p>
+              {canShareWithParent && (
+                <button
+                  onClick={() => setShowParentAccess(true)}
+                  className="flex items-center space-x-1.5 mt-2 text-xs font-medium text-violet-300 hover:text-violet-200 transition-colors"
+                >
+                  <Heart className="w-3.5 h-3.5" />
+                  <span>Share with a parent</span>
+                </button>
+              )}
               <div className="mt-2">
                 <RoleBadge role={user.role} />
               </div>
@@ -277,6 +290,18 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   <p className="text-sm font-semibold text-white truncate mt-1">
                     {user.email}
                   </p>
+                  {canShareWithParent && (
+                    <button
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        setShowParentAccess(true);
+                      }}
+                      className="flex items-center space-x-2 mt-3 w-full py-2 px-3 rounded-lg bg-violet-500/10 text-violet-200 hover:bg-violet-500/20 transition-colors"
+                    >
+                      <Heart className="w-4 h-4" />
+                      <span>Share with a parent</span>
+                    </button>
+                  )}
                   <div className="mt-2">
                     <RoleBadge role={user.role} />
                   </div>
@@ -313,6 +338,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
           </>
         )}
       </nav>
+
+      {canShareWithParent && (
+        <ParentAccessDialog open={showParentAccess} onClose={() => setShowParentAccess(false)} />
+      )}
 
       {/* Migration Prompt */}
       {user && (
