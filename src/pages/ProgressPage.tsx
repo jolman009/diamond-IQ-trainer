@@ -97,7 +97,7 @@ export const ProgressPage: React.FC = () => {
       }
     };
 
-    loadSession();
+    void loadSession();
   }, [user]);
 
   // Calculate stats for each scenario
@@ -165,15 +165,17 @@ export const ProgressPage: React.FC = () => {
         case 'attempts':
           comparison = a.totalAttempts - b.totalAttempts;
           break;
-        case 'lastDrilled':
+        case 'lastDrilled': {
           const aTime = a.progress?.lastShown || 0;
           const bTime = b.progress?.lastShown || 0;
           comparison = aTime - bTime;
           break;
-        case 'status':
+        }
+        case 'status': {
           const statusOrder = { struggling: 0, learning: 1, mastered: 2, new: 3 };
           comparison = statusOrder[a.status] - statusOrder[b.status];
           break;
+        }
       }
 
       return sortDirection === 'asc' ? comparison : -comparison;
@@ -487,7 +489,7 @@ export const ProgressPage: React.FC = () => {
             <ToggleButtonGroup
               value={statusFilter}
               exclusive
-              onChange={(_, value) => value && setStatusFilter(value)}
+              onChange={(_, value: StatusFilter | null) => value && setStatusFilter(value)}
               size="small"
             >
               <ToggleButton value="all">All</ToggleButton>
@@ -618,11 +620,11 @@ export const ProgressPage: React.FC = () => {
 
       {/* Quick Actions */}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center">
-        <Button variant="contained" onClick={() => navigate('/drill')}>
+        <Button variant="contained" onClick={() => void navigate('/drill')}>
           Start IQ Training
         </Button>
         {weakAreas.length > 0 && (
-          <Button variant="outlined" color="warning" onClick={() => navigate('/scenarios')}>
+          <Button variant="outlined" color="warning" onClick={() => void navigate('/scenarios')}>
             Practice Weak Areas
           </Button>
         )}

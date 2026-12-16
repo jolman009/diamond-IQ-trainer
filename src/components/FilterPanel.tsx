@@ -11,6 +11,7 @@ import {
   Chip,
   Box,
   Typography,
+  type SelectChangeEvent,
 } from '@mui/material';
 import { ScenarioFilter, createEmptyFilter, isFilterActive } from '@/types/scenarioFilter';
 import { Sport, Level, Category, Position } from '@/types/scenario';
@@ -45,35 +46,35 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   positions,
   scenarioCount,
 }) => {
-  const handleSportChange = (event: any) => {
+  const handleSportChange = (event: SelectChangeEvent<Sport[]>) => {
     const selectedSports = event.target.value;
     onFilterChange({
       ...filter,
-      sports: Array.isArray(selectedSports) ? selectedSports : [selectedSports],
+      sports: Array.isArray(selectedSports) ? selectedSports : [selectedSports as Sport],
     });
   };
 
-  const handleLevelChange = (event: any) => {
+  const handleLevelChange = (event: SelectChangeEvent<Level[]>) => {
     const selectedLevels = event.target.value;
     onFilterChange({
       ...filter,
-      levels: Array.isArray(selectedLevels) ? selectedLevels : [selectedLevels],
+      levels: Array.isArray(selectedLevels) ? selectedLevels : [selectedLevels as Level],
     });
   };
 
-  const handleCategoryChange = (event: any) => {
+  const handleCategoryChange = (event: SelectChangeEvent<Category[]>) => {
     const selectedCategories = event.target.value;
     onFilterChange({
       ...filter,
-      categories: Array.isArray(selectedCategories) ? selectedCategories : [selectedCategories],
+      categories: Array.isArray(selectedCategories) ? selectedCategories : [selectedCategories as Category],
     });
   };
 
-  const handlePositionChange = (event: any) => {
+  const handlePositionChange = (event: SelectChangeEvent<Position[]>) => {
     const selectedPositions = event.target.value;
     onFilterChange({
       ...filter,
-      positions: Array.isArray(selectedPositions) ? selectedPositions : [selectedPositions],
+      positions: Array.isArray(selectedPositions) ? selectedPositions : [selectedPositions as Position],
     });
   };
 

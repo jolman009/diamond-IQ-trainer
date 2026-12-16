@@ -78,7 +78,7 @@ export const LeaderboardPage: React.FC = () => {
       }
       setTeamsLoading(false);
     };
-    loadTeams();
+    void loadTeams();
   }, [user]);
 
   const loadGlobalLeaderboard = async (sortField: LeaderboardSortField, pageNum: number, refresh: boolean = false) => {
@@ -142,9 +142,9 @@ export const LeaderboardPage: React.FC = () => {
   useEffect(() => {
     setPage(0);
     if (viewMode === 'global') {
-      loadGlobalLeaderboard(TAB_TO_SORT[activeTab], 0);
+      void loadGlobalLeaderboard(TAB_TO_SORT[activeTab], 0);
     } else if (selectedTeamId) {
-      loadTeamLeaderboard(selectedTeamId);
+      void loadTeamLeaderboard(selectedTeamId);
     }
   }, [viewMode, activeTab, selectedTeamId, user]);
 
@@ -161,15 +161,15 @@ export const LeaderboardPage: React.FC = () => {
   const handleLoadMore = () => {
     const nextPage = page + 1;
     setPage(nextPage);
-    loadGlobalLeaderboard(TAB_TO_SORT[activeTab], nextPage);
+    void loadGlobalLeaderboard(TAB_TO_SORT[activeTab], nextPage);
   };
 
   const handleRefresh = () => {
     setPage(0);
     if (viewMode === 'global') {
-      loadGlobalLeaderboard(TAB_TO_SORT[activeTab], 0, true);
+      void loadGlobalLeaderboard(TAB_TO_SORT[activeTab], 0, true);
     } else if (selectedTeamId) {
-      loadTeamLeaderboard(selectedTeamId);
+      void loadTeamLeaderboard(selectedTeamId);
     }
   };
 

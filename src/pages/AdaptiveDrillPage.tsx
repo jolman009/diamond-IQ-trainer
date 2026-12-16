@@ -79,7 +79,7 @@ export const AdaptiveDrillPage: React.FC = () => {
       }
     };
 
-    initSession();
+    void initSession();
 
     // Load filter preferences
     const savedFilter = loadFilterFromLocalStorage();
@@ -387,7 +387,7 @@ export const AdaptiveDrillPage: React.FC = () => {
           <Button onClick={handleResetCancel} color="inherit">
             Cancel
           </Button>
-          <Button onClick={handleResetConfirm} color="error" variant="contained">
+          <Button onClick={() => void handleResetConfirm()} color="error" variant="contained">
             Reset
           </Button>
         </DialogActions>

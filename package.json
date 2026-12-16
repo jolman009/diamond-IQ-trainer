@@ -11,6 +11,7 @@
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,json,css}\"",
     "type-check": "tsc --noEmit",
+    "test": "jest",
     "db:answer-keys": "node scripts/generate-answer-keys.mjs",
     "db:types": "npx supabase gen types typescript --project-id jvxjfsqufiicclyeokms --schema public > src/types/database.generated.ts && prettier --write src/types/database.generated.ts"
   },
