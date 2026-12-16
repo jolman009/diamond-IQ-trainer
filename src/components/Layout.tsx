@@ -13,11 +13,14 @@ import {
   ClipboardList,
   NotebookPen,
   Building2,
+  Heart,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { DiamondIQLogo } from './DiamondIQLogo';
 import { TeamSwitcher } from './TeamSwitcher';
 import { MigrationPrompt } from './MigrationPrompt';
+import { ReminderBanner } from './ReminderBanner';
+import { usePlayerReminders } from '@/hooks/usePlayerReminders';
 import { useAuth } from '@/contexts/AuthContext';
 import { shouldPromptMigration } from '@/services/migrationService';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -28,6 +31,7 @@ const ROLE_BADGE_CLASSES: Record<UserRole, string> = {
   admin: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
   coach: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
   player: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30',
+  parent: 'bg-violet-500/15 text-violet-300 border-violet-400/30',
 };
 
 const RoleBadge: React.FC<{ role: UserRole | null | undefined }> = ({ role }) => (
@@ -41,6 +45,19 @@ const RoleBadge: React.FC<{ role: UserRole | null | undefined }> = ({ role }) =>
   </span>
 );
 
+/** Number of assignments due soon, on the Assignments tab. */
+const ReminderCount: React.FC<{ count: number; floating?: boolean }> = ({ count, floating }) => (
+  <span
+    aria-label={`${count} due soon`}
+    className={clsx(
+      'min-w-[1.25rem] h-5 px-1 rounded-full bg-amber-500 text-black text-xs font-bold flex items-center justify-center',
+      floating ? 'absolute -top-1.5 -right-2.5' : 'ml-auto'
+    )}
+  >
+    {count}
+  </span>
+);
+
 interface LayoutProps {
   children: React.ReactNode;
 }
@@ -50,6 +67,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { user, logout } = useAuth();
   const [showMigration, setShowMigration] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const { reminders, visible: visibleReminders, dismiss: dismissReminder } = usePlayerReminders();
+  // Not on the assignment pages themselves: the player is already there.
+  const showReminderBanner = !location.pathname.startsWith('/assignments');
 
   // Check for migration prompt on mount
   useEffect(() => {
@@ -75,24 +95,32 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   ];
 
   const teamsItem = { name: 'Teams', path: '/teams', icon: Users };
-  const navItems = [
-    ...(isSupabaseConfigured ? roleItems : []),
-    // "Assigned" is the shorter label under the phone tab icon.
-    ...(isSupabaseConfigured
-      ? [{ name: 'Assignments', mobileName: 'Assigned', path: '/assignments', icon: ClipboardCheck }]
-      : []),
-    { name: 'Scenarios', path: '/scenarios', icon: Search },
-    { name: 'Training', path: '/drill', icon: Zap },
-    { name: 'Progress', path: '/progress', icon: BarChart3 },
-    ...(isSupabaseConfigured ? [
-      { name: 'Leaderboard', path: '/leaderboard', icon: Trophy },
-      teamsItem,
-    ] : []),
-  ];
+  const isParent = role === 'parent';
+  const navItems = isParent
+    ? [
+        // Parents follow their players; they can still try the drills themselves.
+        { name: 'My players', mobileName: 'Players', path: '/parent', icon: Heart },
+        { name: 'Scenarios', path: '/scenarios', icon: Search },
+        { name: 'Training', path: '/drill', icon: Zap },
+      ]
+    : [
+        ...(isSupabaseConfigured ? roleItems : []),
+        // "Assigned" is the shorter label under the phone tab icon.
+        ...(isSupabaseConfigured
+          ? [{ name: 'Assignments', mobileName: 'Assigned', path: '/assignments', icon: ClipboardCheck }]
+          : []),
+        { name: 'Scenarios', path: '/scenarios', icon: Search },
+        { name: 'Training', path: '/drill', icon: Zap },
+        { name: 'Progress', path: '/progress', icon: BarChart3 },
+        ...(isSupabaseConfigured ? [
+          { name: 'Leaderboard', path: '/leaderboard', icon: Trophy },
+          teamsItem,
+        ] : []),
+      ];
 
   // The phone tab bar has room for about six tabs, so role pages (Admin, Coach)
   // and Teams live in the Account menu there instead.
-  const menuItems = isSupabaseConfigured ? [...roleItems, teamsItem] : [];
+  const menuItems = isSupabaseConfigured && !isParent ? [...roleItems, teamsItem] : [];
   const mobileNavItems = navItems.filter((item) => !menuItems.includes(item));
 
   const handleLogout = () => {
@@ -134,6 +162,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               >
                 <Icon className="w-5 h-5" />
                 <span className="font-medium">{item.name}</span>
+                {item.path === '/assignments' && reminders.length > 0 && (
+                  <ReminderCount count={reminders.length} />
+                )}
               </Link>
             );
           })}
@@ -181,6 +212,9 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
           {/* Page Content - extra bottom padding on mobile for nav bar */}
           <div className="p-4 md:p-6 lg:p-8 pb-24 md:pb-8">
+            {showReminderBanner && (
+              <ReminderBanner reminders={visibleReminders} onDismiss={dismissReminder} />
+            )}
             {children}
           </div>
         </div>
@@ -203,7 +237,12 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                     : 'text-gray-400'
                 )}
               >
-                <Icon className={clsx('w-6 h-6', active && 'drop-shadow-[0_0_8px_rgba(6,182,212,0.5)]')} />
+                <span className="relative">
+                  <Icon className={clsx('w-6 h-6', active && 'drop-shadow-[0_0_8px_rgba(6,182,212,0.5)]')} />
+                  {item.path === '/assignments' && reminders.length > 0 && (
+                    <ReminderCount count={reminders.length} floating />
+                  )}
+                </span>
                 <span className="text-xs mt-1 font-medium">
                   {'mobileName' in item ? item.mobileName : item.name}
                 </span>

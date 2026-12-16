@@ -18,7 +18,8 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { AlertTriangle, ClipboardCheck, Plus, Users } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, Copy, Plus, Users } from 'lucide-react';
+import { coachNudgeMessage } from '@/utils/reminders';
 import { useActiveTeam } from '@/contexts/ActiveTeamContext';
 import {
   dueLabel,
@@ -62,6 +63,7 @@ export const CoachAssignmentsDashboard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [resultsFor, setResultsFor] = useState<TeamAssignment | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!team) return;
@@ -105,29 +107,62 @@ export const CoachAssignmentsDashboard: React.FC = () => {
   const slots = all.reduce((n, r) => n + r.assignment.players, 0);
   const finished = all.reduce((n, r) => n + r.assignment.players_finished, 0);
   const overall = averageScore(all.flatMap((r) => r.results));
-  const behind = all.flatMap((r) => {
+  // Assignments due soon or overdue, with the players who haven't finished.
+  const behindGroups = all.flatMap((r) => {
     const due = dueLabel(r.assignment.due_at);
     if (due !== 'Overdue' && due !== 'Due today' && due !== 'Due tomorrow') return [];
-    return r.results
+    const players = r.results
       .filter((p) => p.answered < p.total)
-      .map((p) => ({ name: p.display_name || 'Unnamed', title: r.assignment.title, due: due, left: p.total - p.answered }));
+      .map((p) => ({ name: p.display_name || 'Unnamed', left: p.total - p.answered }));
+    return players.length > 0 ? [{ assignment: r.assignment, due, players }] : [];
   });
+  const behindCount = behindGroups.reduce((n, g) => n + g.players.length, 0);
+
+  const copyReminder = async (g: (typeof behindGroups)[number]) => {
+    const text = coachNudgeMessage({
+      title: g.assignment.title,
+      dueAt: g.assignment.due_at,
+      names: g.players.map((p) => p.name.split(' ')[0] ?? p.name),
+      link: `${window.location.origin}/assignments`,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(g.assignment.id);
+      window.setTimeout(() => setCopied((c) => (c === g.assignment.id ? null : c)), 2500);
+    } catch {
+      window.prompt('Copy this reminder:', text);
+    }
+  };
 
   const tiles = [
     { label: 'OPEN ASSIGNMENTS', value: String(all.length) },
-    { label: 'COMPLETION', value: slots > 0 ? `${Math.round((finished / slots) * 100)}%` : '—', sub: `${finished} of ${slots} finished` },
+    {
+      label: 'COMPLETION',
+      value: slots > 0 ? `${Math.round((finished / slots) * 100)}%` : '—',
+      sub: `${finished} of ${slots} finished`,
+    },
     { label: 'AVERAGE SCORE', value: pct(overall), sub: 'best play on first try' },
-    { label: 'BEHIND (DUE SOON)', value: String(behind.length), sub: 'players not finished' },
+    { label: 'BEHIND (DUE SOON)', value: String(behindCount), sub: 'players not finished' },
   ];
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="center"
+        flexWrap="wrap"
+        gap={1}
+      >
         <Typography variant="body2" color="textSecondary">
           Results for <b>{team.team_name}</b>
           {coached.length > 1 && '. Switch teams in the menu.'}
         </Typography>
-        <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setCreating(true)}>
+        <Button
+          variant="contained"
+          startIcon={<Plus size={16} />}
+          onClick={() => setCreating(true)}
+        >
           New assignment
         </Button>
       </Stack>
@@ -166,19 +201,49 @@ export const CoachAssignmentsDashboard: React.FC = () => {
             ))}
           </Box>
 
-          {behind.length > 0 && (
-            <Alert severity="warning" icon={<AlertTriangle size={20} />}>
+          {behindGroups.length > 0 && (
+            <Alert
+              severity="warning"
+              icon={<AlertTriangle size={20} />}
+              sx={{ '& .MuiAlert-message': { width: '100%' } }}
+            >
               <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
                 Not finished, and due soon or overdue
               </Typography>
-              {behind.slice(0, 8).map((b) => (
-                <Typography key={`${b.name}-${b.title}`} variant="body2">
-                  {b.name}: {b.title} ({b.left} left, {b.due.toLowerCase()})
-                </Typography>
-              ))}
-              {behind.length > 8 && (
-                <Typography variant="body2">and {behind.length - 8} more</Typography>
-              )}
+              <Stack spacing={1}>
+                {behindGroups.map((g) => (
+                  <Stack
+                    key={g.assignment.id}
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={1}
+                    alignItems={{ xs: 'flex-start', sm: 'center' }}
+                    justifyContent="space-between"
+                  >
+                    <Typography variant="body2">
+                      <b>{g.assignment.title}</b> ({g.due.toLowerCase()}):{' '}
+                      {g.players
+                        .slice(0, 6)
+                        .map((p) => `${p.name} (${p.left} left)`)
+                        .join(', ')}
+                      {g.players.length > 6 && ` and ${g.players.length - 6} more`}
+                    </Typography>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="warning"
+                      startIcon={<Copy size={14} />}
+                      onClick={() => void copyReminder(g)}
+                      sx={{ flexShrink: 0 }}
+                    >
+                      {copied === g.assignment.id ? 'Copied' : 'Copy reminder'}
+                    </Button>
+                  </Stack>
+                ))}
+              </Stack>
+              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
+                Paste the reminder into your team's group chat. Players also see a reminder in the
+                app.
+              </Typography>
             </Alert>
           )}
 
@@ -192,8 +257,8 @@ export const CoachAssignmentsDashboard: React.FC = () => {
               </Stack>
               {all.length === 0 ? (
                 <Typography variant="body2" color="textSecondary">
-                  No assignments yet. Tap New assignment to build a quiz from a scouting report or pick
-                  scenarios yourself.
+                  No assignments yet. Tap New assignment to build a quiz from a scouting report or
+                  pick scenarios yourself.
                 </Typography>
               ) : (
                 <TableContainer>
@@ -213,12 +278,20 @@ export const CoachAssignmentsDashboard: React.FC = () => {
                         const due = dueLabel(a.due_at);
                         const scored = results.filter((r) => r.answered > 0);
                         const lowest = scored.length
-                          ? scored.reduce((lo, r) => (r.best / r.answered < lo.best / lo.answered ? r : lo))
+                          ? scored.reduce((lo, r) =>
+                              r.best / r.answered < lo.best / lo.answered ? r : lo
+                            )
                           : null;
                         return (
                           <TableRow key={a.id} hover>
                             <TableCell>
-                              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                              <Stack
+                                direction="row"
+                                spacing={1}
+                                alignItems="center"
+                                flexWrap="wrap"
+                                useFlexGap
+                              >
                                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                                   {a.title}
                                 </Typography>
@@ -237,7 +310,10 @@ export const CoachAssignmentsDashboard: React.FC = () => {
                             </TableCell>
                             <TableCell>
                               {due ? (
-                                <Typography variant="body2" color={due === 'Overdue' ? 'error' : 'inherit'}>
+                                <Typography
+                                  variant="body2"
+                                  color={due === 'Overdue' ? 'error' : 'inherit'}
+                                >
                                   {due.replace(/^Due /, '')}
                                 </Typography>
                               ) : (
@@ -258,14 +334,19 @@ export const CoachAssignmentsDashboard: React.FC = () => {
                             <TableCell align="right">
                               {lowest ? (
                                 <Typography variant="body2">
-                                  {lowest.display_name || 'Unnamed'} ({pct(lowest.best / lowest.answered)})
+                                  {lowest.display_name || 'Unnamed'} (
+                                  {pct(lowest.best / lowest.answered)})
                                 </Typography>
                               ) : (
                                 '—'
                               )}
                             </TableCell>
                             <TableCell align="right">
-                              <Button size="small" variant="outlined" onClick={() => setResultsFor(a)}>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                onClick={() => setResultsFor(a)}
+                              >
                                 Results
                               </Button>
                             </TableCell>

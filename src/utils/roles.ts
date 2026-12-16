@@ -3,6 +3,7 @@ import type { UserRole } from '@/types/auth';
 export const ROLE_LABELS: Record<UserRole, string> = {
   player: 'Player',
   coach: 'Coach',
+  parent: 'Parent',
   admin: 'Admin',
 };
 
@@ -10,6 +11,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 export const ROLE_HOME: Record<UserRole, string> = {
   player: '/scenarios',
   coach: '/coach',
+  parent: '/parent',
   admin: '/admin',
 };
 

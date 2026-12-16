@@ -6,6 +6,7 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: '14.5';
   };
+
   public: {
     Tables: {
       assignments: {
@@ -323,10 +324,101 @@ export type Database = {
           },
         ];
       };
+      parent_link_codes: {
+        Row: {
+          child_id: string;
+          code: string;
+          created_at: string;
+          expires_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          child_id: string;
+          code: string;
+          created_at?: string;
+          expires_at: string;
+        };
+        Update: {
+          child_id?: string;
+          code?: string;
+          created_at?: string;
+          expires_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'parent_link_codes_child_id_fkey';
+            columns: ['child_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      parent_link_tries: {
+        Row: {
+          id: number;
+          tried_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: never;
+          tried_at?: string;
+          user_id: string;
+        };
+        Update: {
+          id?: never;
+          tried_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'parent_link_tries_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      parent_links: {
+        Row: {
+          child_id: string;
+          created_at: string;
+          parent_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          child_id: string;
+          created_at?: string;
+          parent_id: string;
+        };
+        Update: {
+          child_id?: string;
+          created_at?: string;
+          parent_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'parent_links_child_id_fkey';
+            columns: ['child_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'parent_links_parent_id_fkey';
+            columns: ['parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       practice_plans: {
         Row: {
           archived_at: string | null;
-          blocks: Json;
+          blocks: NonNullable<Json>;
           created_at: string;
           created_by: string | null;
           duration_min: number;
@@ -344,7 +436,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
-          blocks?: Json;
+          blocks?: NonNullable<Json>;
           created_at?: string;
           created_by?: string | null;
           duration_min: number;
@@ -361,7 +453,7 @@ export type Database = {
         };
         Update: {
           archived_at?: string | null;
-          blocks?: Json;
+          blocks?: NonNullable<Json>;
           created_at?: string;
           created_by?: string | null;
           duration_min?: number;
@@ -742,20 +834,11 @@ export type Database = {
         Returns: undefined;
       };
       admin_set_user_role: {
-        Args: {
-          p_role: Database['public']['Enums']['user_role'];
-          p_user_id: string;
-        };
+        Args: { p_role: Database['public']['Enums']['user_role']; p_user_id: string };
         Returns: undefined;
       };
-      archive_assignment: {
-        Args: { p_assignment_id: string };
-        Returns: undefined;
-      };
-      archive_practice_plan: {
-        Args: { p_plan_id: string };
-        Returns: undefined;
-      };
+      archive_assignment: { Args: { p_assignment_id: string }; Returns: undefined };
+      archive_practice_plan: { Args: { p_plan_id: string }; Returns: undefined };
       create_assignment: {
         Args: {
           p_due_at?: string;
@@ -769,17 +852,9 @@ export type Database = {
         };
         Returns: string;
       };
-      create_club: {
-        Args: { p_name: string; p_sport?: string };
-        Returns: string;
-      };
+      create_club: { Args: { p_name: string; p_sport?: string }; Returns: string };
       create_club_team: {
-        Args: {
-          p_level?: string;
-          p_name: string;
-          p_org_id: string;
-          p_season?: string;
-        };
+        Args: { p_level?: string; p_name: string; p_org_id: string; p_season?: string };
         Returns: string;
       };
       create_invite: {
@@ -795,6 +870,13 @@ export type Database = {
           token: string;
         }[];
       };
+      create_parent_code: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code: string;
+          expires_at: string;
+        }[];
+      };
       generate_team_code: { Args: Record<PropertyKey, never>; Returns: string };
       get_assignment_results: {
         Args: { p_assignment_id: string };
@@ -808,6 +890,31 @@ export type Database = {
           timeouts: number;
           total: number;
           user_id: string;
+        }[];
+      };
+      get_child_assignments: {
+        Args: { p_child_id: string };
+        Returns: {
+          answered_ids: string[];
+          best: number;
+          created_at: string;
+          due_at: string;
+          id: string;
+          mode: string;
+          scenario_ids: string[];
+          team_name: string;
+          title: string;
+        }[];
+      };
+      get_child_category_stats: {
+        Args: { p_child_id: string; p_days?: number };
+        Returns: {
+          answers: number;
+          bad: number;
+          best: number;
+          category: string;
+          ok: number;
+          timeouts: number;
         }[];
       };
       get_club_members: {
@@ -853,6 +960,17 @@ export type Database = {
           title: string;
         }[];
       };
+      get_my_children: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          answers_7d: number;
+          best_7d: number;
+          child_id: string;
+          display_name: string;
+          last_answered_at: string;
+          linked_at: string;
+        }[];
+      };
       get_my_clubs: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -862,6 +980,14 @@ export type Database = {
           my_role: Database['public']['Enums']['club_role'];
           sport: string;
           team_count: number;
+        }[];
+      };
+      get_my_parents: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string;
+          linked_at: string;
+          parent_id: string;
         }[];
       };
       get_my_players: {
@@ -1041,6 +1167,13 @@ export type Database = {
         }[];
       };
       join_team_by_code: { Args: { p_code: string }; Returns: Json };
+      link_child: {
+        Args: { p_code: string };
+        Returns: {
+          child_id: string;
+          display_name: string;
+        }[];
+      };
       list_club_invites: {
         Args: { p_org_id: string };
         Returns: {
@@ -1064,18 +1197,10 @@ export type Database = {
           status: string;
         }[];
       };
-      refresh_leaderboard: {
-        Args: Record<PropertyKey, never>;
-        Returns: undefined;
-      };
-      refresh_team_leaderboard: {
-        Args: Record<PropertyKey, never>;
-        Returns: undefined;
-      };
-      remove_club_member: {
-        Args: { p_org_id: string; p_user_id: string };
-        Returns: undefined;
-      };
+      refresh_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
+      refresh_team_leaderboard: { Args: Record<PropertyKey, never>; Returns: undefined };
+      remove_club_member: { Args: { p_org_id: string; p_user_id: string }; Returns: undefined };
+      remove_parent_link: { Args: { p_other_id: string }; Returns: undefined };
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
       save_practice_plan: {
         Args: {
@@ -1103,15 +1228,9 @@ export type Database = {
       };
       uuid_generate_v1: { Args: Record<PropertyKey, never>; Returns: string };
       uuid_generate_v1mc: { Args: Record<PropertyKey, never>; Returns: string };
-      uuid_generate_v3: {
-        Args: { name: string; namespace: string };
-        Returns: string;
-      };
+      uuid_generate_v3: { Args: { name: string; namespace: string }; Returns: string };
       uuid_generate_v4: { Args: Record<PropertyKey, never>; Returns: string };
-      uuid_generate_v5: {
-        Args: { name: string; namespace: string };
-        Returns: string;
-      };
+      uuid_generate_v5: { Args: { name: string; namespace: string }; Returns: string };
       uuid_nil: { Args: Record<PropertyKey, never>; Returns: string };
       uuid_ns_dns: { Args: Record<PropertyKey, never>; Returns: string };
       uuid_ns_oid: { Args: Record<PropertyKey, never>; Returns: string };
@@ -1122,7 +1241,7 @@ export type Database = {
       answer_quality: 'best' | 'ok' | 'bad' | 'timeout';
       club_role: 'admin' | 'coach' | 'player';
       team_role: 'owner' | 'admin' | 'member';
-      user_role: 'player' | 'coach' | 'admin';
+      user_role: 'player' | 'coach' | 'admin' | 'parent';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1144,9 +1263,7 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R;
@@ -1170,9 +1287,7 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I;
     }
@@ -1195,9 +1310,7 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U;
     }
@@ -1220,9 +1333,7 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
     ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
@@ -1237,9 +1348,7 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
     ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
@@ -1251,7 +1360,7 @@ export const Constants = {
       answer_quality: ['best', 'ok', 'bad', 'timeout'],
       club_role: ['admin', 'coach', 'player'],
       team_role: ['owner', 'admin', 'member'],
-      user_role: ['player', 'coach', 'admin'],
+      user_role: ['player', 'coach', 'admin', 'parent'],
     },
   },
 } as const;
