@@ -31,7 +31,7 @@ import {
 import { ROLE_LABELS } from '@/utils/roles';
 import type { UserRole } from '@/types/auth';
 
-const ROLES: UserRole[] = ['player', 'coach', 'admin'];
+const ROLES: UserRole[] = ['player', 'coach', 'parent', 'admin'];
 
 /**
  * Admin page (admins only).

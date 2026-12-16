@@ -45,6 +45,7 @@ import { ScenarioV2 } from '@/types/scenario';
 import { useAuth } from '@/contexts/AuthContext';
 import { syncService } from '@/services/syncService';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { ParentAccessCard } from '@/components/ParentAccessCard';
 
 type SortField = 'title' | 'passRate' | 'attempts' | 'lastDrilled' | 'status';
 type SortDirection = 'asc' | 'desc';
@@ -654,6 +655,8 @@ export const ProgressPage: React.FC = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {isSupabaseConfigured && user && <ParentAccessCard />}
     </Box>
   );
 };

@@ -4,7 +4,7 @@
  * Represents user authentication state with Supabase.
  */
 
-export type UserRole = 'player' | 'coach' | 'admin';
+export type UserRole = 'player' | 'coach' | 'parent' | 'admin';
 
 export interface User {
   id: string;

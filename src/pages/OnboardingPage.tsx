@@ -13,7 +13,7 @@ import {
   Alert,
   CircularProgress,
 } from '@mui/material';
-import { User, Users, Sparkles } from 'lucide-react';
+import { Heart, User, Users, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { completeOnboarding } from '@/services/profileService';
 import { DiamondIQLogo } from '@/components/DiamondIQLogo';
@@ -40,6 +40,12 @@ const roleOptions: RoleOption[] = [
     label: 'Coach',
     description: 'I want to train my team and track their progress',
     icon: <Users size={24} />,
+  },
+  {
+    value: 'parent',
+    label: 'Parent',
+    description: "I want to follow my player's progress and assignments",
+    icon: <Heart size={24} />,
   },
 ];
 
