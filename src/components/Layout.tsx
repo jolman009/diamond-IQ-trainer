@@ -96,7 +96,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const mobileNavItems = navItems.filter((item) => !menuItems.includes(item));
 
   const handleLogout = () => {
-    logout();
+    void logout();
     setShowUserMenu(false);
   };
 

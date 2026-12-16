@@ -92,7 +92,7 @@ export const OnboardingPage: React.FC = () => {
     }
 
     // Redirect to main app
-    navigate('/', { replace: true });
+    void navigate('/', { replace: true });
     // Force a page reload to refresh auth state with new profile data
     window.location.reload();
   };
@@ -124,7 +124,7 @@ export const OnboardingPage: React.FC = () => {
           </Stack>
 
           {/* Form */}
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={(e) => void handleSubmit(e)}>
             <Stack spacing={4}>
               {/* Display Name */}
               <Box>

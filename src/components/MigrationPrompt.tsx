@@ -194,7 +194,7 @@ export const MigrationPrompt: React.FC<MigrationPromptProps> = ({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleConfirm} variant="contained" disabled={isLoading}>
+        <Button onClick={() => void handleConfirm()} variant="contained" disabled={isLoading}>
           {isLoading ? (
             <>
               <CircularProgress size={20} sx={{ mr: 1 }} />

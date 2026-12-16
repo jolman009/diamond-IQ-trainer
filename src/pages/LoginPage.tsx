@@ -58,10 +58,10 @@ export const LoginPage: React.FC = () => {
         }
         await signup({ email, password, displayName: displayName || undefined });
         // If we get here without throwing, user is logged in (no email confirmation)
-        navigate('/');
+        void navigate('/');
       } else {
         await login({ email, password });
-        navigate('/');
+        void navigate('/');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Authentication failed';
@@ -132,7 +132,7 @@ export const LoginPage: React.FC = () => {
             )}
 
             {/* Auth Form */}
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={(e) => void handleSubmit(e)}>
               <Stack spacing={2}>
                 {/* Display Name (Signup only) */}
                 {mode === 'signup' && (

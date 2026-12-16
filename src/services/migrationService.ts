@@ -55,7 +55,7 @@ export function hasMigrationCompleted(userId: string): boolean {
 function markMigrationCompleted(userId: string): void {
   try {
     const migrationData = localStorage.getItem(MIGRATION_COMPLETED_KEY);
-    const completed = migrationData ? JSON.parse(migrationData) : {};
+    const completed = (migrationData ? JSON.parse(migrationData) : {}) as Record<string, boolean>;
     completed[userId] = true;
     localStorage.setItem(MIGRATION_COMPLETED_KEY, JSON.stringify(completed));
   } catch (error) {

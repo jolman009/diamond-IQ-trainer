@@ -41,7 +41,7 @@ const VERIFIED_KEY = 'scenario-preview-verified';
 const loadVerified = (): Set<string> => {
   try {
     const stored = localStorage.getItem(VERIFIED_KEY);
-    return stored ? new Set(JSON.parse(stored)) : new Set();
+    return stored ? new Set(JSON.parse(stored) as string[]) : new Set();
   } catch {
     return new Set();
   }

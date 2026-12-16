@@ -136,7 +136,7 @@ export const TeamsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    loadTeams();
+    void loadTeams();
   }, [user]);
 
   const loadTeamDetails = async (team: UserTeam) => {
@@ -174,7 +174,7 @@ export const TeamsPage: React.FC = () => {
     setNewTeamDescription('');
     setRequireApproval(false);
     clearTeamsCache();
-    loadTeams();
+    void loadTeams();
   };
 
   const handleJoinTeam = async () => {
@@ -196,7 +196,7 @@ export const TeamsPage: React.FC = () => {
     setJoinDialogOpen(false);
     setJoinCode('');
     clearTeamsCache();
-    loadTeams();
+    void loadTeams();
   };
 
   const handleLeaveTeam = async (teamId: string) => {
@@ -212,7 +212,7 @@ export const TeamsPage: React.FC = () => {
     setManageDialogOpen(false);
     setSelectedTeam(null);
     clearTeamsCache();
-    loadTeams();
+    void loadTeams();
   };
 
   const handleDeleteTeam = async (teamId: string) => {
@@ -230,11 +230,11 @@ export const TeamsPage: React.FC = () => {
     setManageDialogOpen(false);
     setSelectedTeam(null);
     clearTeamsCache();
-    loadTeams();
+    void loadTeams();
   };
 
   const handleCopyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
+    void navigator.clipboard.writeText(code);
     setCopiedCode(code);
     setTimeout(() => setCopiedCode(null), 2000);
   };
@@ -438,7 +438,7 @@ export const TeamsPage: React.FC = () => {
                     <Button
                       variant="outlined"
                       size="small"
-                      onClick={() => handleOpenManage(team)}
+                      onClick={() => void handleOpenManage(team)}
                     >
                       {canManageMembers ? 'Manage' : 'View'}
                     </Button>
@@ -489,7 +489,7 @@ export const TeamsPage: React.FC = () => {
           <Button onClick={() => setCreateDialogOpen(false)}>Cancel</Button>
           <Button
             variant="contained"
-            onClick={handleCreateTeam}
+            onClick={() => void handleCreateTeam()}
             disabled={!newTeamName.trim()}
           >
             Create Team
@@ -519,7 +519,7 @@ export const TeamsPage: React.FC = () => {
           <Button onClick={() => setJoinDialogOpen(false)}>Cancel</Button>
           <Button
             variant="contained"
-            onClick={handleJoinTeam}
+            onClick={() => void handleJoinTeam()}
             disabled={joinCode.length < 8}
           >
             Join Team
@@ -543,7 +543,7 @@ export const TeamsPage: React.FC = () => {
                   color="error"
                   size="small"
                   startIcon={<LogOut size={16} />}
-                  onClick={() => selectedTeam && handleLeaveTeam(selectedTeam.team_id)}
+                  onClick={() => { if (selectedTeam) void handleLeaveTeam(selectedTeam.team_id); }}
                 >
                   Leave
                 </Button>
@@ -553,7 +553,7 @@ export const TeamsPage: React.FC = () => {
                   color="error"
                   size="small"
                   startIcon={<Trash2 size={16} />}
-                  onClick={() => selectedTeam && handleDeleteTeam(selectedTeam.team_id)}
+                  onClick={() => { if (selectedTeam) void handleDeleteTeam(selectedTeam.team_id); }}
                 >
                   Delete
                 </Button>
@@ -563,7 +563,7 @@ export const TeamsPage: React.FC = () => {
         </DialogTitle>
         <DialogContent>
           {canManageMembers && (
-            <Tabs value={activeManageTab} onChange={(_, v) => setActiveManageTab(v)} sx={{ mb: 2 }}>
+            <Tabs value={activeManageTab} onChange={(_, v: number) => setActiveManageTab(v)} sx={{ mb: 2 }}>
               <Tab label={`Members (${teamMembers.length})`} />
               <Tab label={`Requests (${joinRequests.length})`} />
             </Tabs>
@@ -668,7 +668,7 @@ export const TeamsPage: React.FC = () => {
                               size="small"
                               color="success"
                               variant="contained"
-                              onClick={() => handleRespondToRequest(request, true)}
+                              onClick={() => void handleRespondToRequest(request, true)}
                             >
                               Approve
                             </Button>
@@ -676,7 +676,7 @@ export const TeamsPage: React.FC = () => {
                               size="small"
                               color="error"
                               variant="outlined"
-                              onClick={() => handleRespondToRequest(request, false)}
+                              onClick={() => void handleRespondToRequest(request, false)}
                             >
                               Reject
                             </Button>
@@ -702,7 +702,7 @@ export const TeamsPage: React.FC = () => {
         onClose={() => setMenuAnchor(null)}
       >
         {menuMember?.role === 'member' && (
-          <MenuItem onClick={() => menuMember && handleUpdateRole(menuMember.user_id, 'admin')}>
+          <MenuItem onClick={() => { if (menuMember) void handleUpdateRole(menuMember.user_id, 'admin'); }}>
             <ListItemIcon>
               <Shield size={16} />
             </ListItemIcon>
@@ -710,7 +710,7 @@ export const TeamsPage: React.FC = () => {
           </MenuItem>
         )}
         {menuMember?.role === 'admin' && (
-          <MenuItem onClick={() => menuMember && handleUpdateRole(menuMember.user_id, 'member')}>
+          <MenuItem onClick={() => { if (menuMember) void handleUpdateRole(menuMember.user_id, 'member'); }}>
             <ListItemIcon>
               <User size={16} />
             </ListItemIcon>
@@ -718,7 +718,7 @@ export const TeamsPage: React.FC = () => {
           </MenuItem>
         )}
         <Divider />
-        <MenuItem onClick={() => menuMember && handleRemoveMember(menuMember.user_id)} sx={{ color: 'error.main' }}>
+        <MenuItem onClick={() => { if (menuMember) void handleRemoveMember(menuMember.user_id); }} sx={{ color: 'error.main' }}>
           <ListItemIcon>
             <UserMinus size={16} color="inherit" />
           </ListItemIcon>
