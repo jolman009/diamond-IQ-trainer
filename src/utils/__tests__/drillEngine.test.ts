@@ -172,11 +172,22 @@ describe('Drill Engine', () => {
     it('should increase ease factor on BEST', () => {
       const session = createDrillSession('test');
       const progress = ensureScenarioProgress(session, 's1');
-      const initialEase = progress.ease;
+      // New scenarios start at the 2.5 cap, so lower the ease first to leave room to grow.
+      progress.ease = 2.0;
 
       applyResult(session, 's1', 'best');
 
-      expect(progress.ease).toBeGreaterThan(initialEase);
+      expect(progress.ease).toBeGreaterThan(2.0);
+    });
+
+    it('should keep ease at the 2.5 cap on BEST when it starts there', () => {
+      const session = createDrillSession('test');
+      const progress = ensureScenarioProgress(session, 's1');
+      expect(progress.ease).toBe(2.5);
+
+      applyResult(session, 's1', 'best');
+
+      expect(progress.ease).toBe(2.5);
     });
 
     it('should cap ease factor at 2.5', () => {
