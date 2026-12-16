@@ -43,7 +43,8 @@ export const CoachPage: React.FC = () => {
   const { activeTeam } = useActiveTeam();
 
   // With several teams, follow the team switcher (if it points at a team you coach).
-  const focusTeam = teams.length > 1 ? teams.find((t) => t.team_id === activeTeam?.team_id) : undefined;
+  const focusTeam =
+    teams.length > 1 ? teams.find((t) => t.team_id === activeTeam?.team_id) : undefined;
   const shownTeams = focusTeam ? [focusTeam] : teams;
   // The dashboard shows one team at a time: the switcher's team, or the first one.
   const dashboardTeam = focusTeam ?? teams[0];
@@ -51,7 +52,10 @@ export const CoachPage: React.FC = () => {
   const load = useCallback(async () => {
     if (!user) return;
     setIsLoading(true);
-    const [allTeams, premium] = await Promise.all([getUserTeams(user.id, false), checkPremiumStatus(user.id)]);
+    const [allTeams, premium] = await Promise.all([
+      getUserTeams(user.id, false),
+      checkPremiumStatus(user.id),
+    ]);
     const coached = allTeams.filter((t) => t.user_role === 'owner' || t.user_role === 'admin');
     const rosterLists = await Promise.all(coached.map((t) => getTeamMembers(t.team_id)));
     setTeams(coached);
@@ -87,7 +91,9 @@ export const CoachPage: React.FC = () => {
       >
         <Typography variant="body2" color="textSecondary">
           Your teams, their join codes, assignments, and how your players are answering.
-          {teams.length > 1 && dashboardTeam && ` Showing ${dashboardTeam.team_name}; switch teams in the menu.`}
+          {teams.length > 1 &&
+            dashboardTeam &&
+            ` Showing ${dashboardTeam.team_name}; switch teams in the menu.`}
         </Typography>
         {teams.length > 0 && (
           <Button
@@ -109,8 +115,11 @@ export const CoachPage: React.FC = () => {
         <Stack spacing={3}>
           {!isPremium && teams.length === 0 && (
             <Alert severity="info">
-              Creating a team needs premium. Ask a Diamond IQ admin to turn it on for your account,
-              then create your team on the Teams page.
+              Creating a team needs a coach plan (or a club plan through your club).{' '}
+              <a href="/billing" style={{ color: 'inherit', fontWeight: 600 }}>
+                See plans
+              </a>
+              , then create your team on the Teams page.
             </Alert>
           )}
 
@@ -198,7 +207,9 @@ export const CoachPage: React.FC = () => {
             />
           )}
 
-          {dashboardTeam && <TeamInsights teamId={dashboardTeam.team_id} teamName={dashboardTeam.team_name} />}
+          {dashboardTeam && (
+            <TeamInsights teamId={dashboardTeam.team_id} teamName={dashboardTeam.team_name} />
+          )}
         </Stack>
       )}
     </Box>
