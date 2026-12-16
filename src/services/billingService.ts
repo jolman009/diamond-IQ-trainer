@@ -51,16 +51,18 @@ export async function openBilling(
   organizationId?: string
 ): Promise<{ url: string | null; error: string | null }> {
   if (!isSupabaseConfigured || !supabase) return { url: null, error: notConfigured };
-  const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>(
-    'billing',
-    {
-      body: { action, plan, organizationId, origin: window.location.origin },
-    }
-  );
+  type InvokeResult = {
+    data: { url?: string; error?: string } | null;
+    error: { message: string; context?: Response } | null;
+  };
+  const result = (await supabase.functions.invoke('billing', {
+    body: { action, plan, organizationId, origin: window.location.origin },
+  })) as InvokeResult;
+  const { data, error } = result;
   if (error) {
     // The function's own message is in the response body.
     let message = error.message;
-    const context = (error as { context?: Response }).context;
+    const context = error.context;
     if (context && typeof context.json === 'function') {
       try {
         const body = (await context.json()) as { error?: string };
