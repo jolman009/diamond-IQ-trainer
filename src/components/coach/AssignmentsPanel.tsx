@@ -243,7 +243,7 @@ export const ResultsDialog: React.FC<{ assignment: TeamAssignment; onClose: () =
           <X size={18} />
         </Button>
       </DialogTitle>
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ px: { xs: 1, sm: 3 } }}>
         <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
           Score counts each player’s first answer to each scenario.
         </Typography>
@@ -258,7 +258,7 @@ export const ResultsDialog: React.FC<{ assignment: TeamAssignment; onClose: () =
           </Typography>
         ) : (
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={{ '& .MuiTableCell-root': { px: { xs: 0.5, sm: 2 } } }}>
               <TableHead>
                 <TableRow>
                   <TableCell>Player</TableCell>
@@ -267,7 +267,7 @@ export const ResultsDialog: React.FC<{ assignment: TeamAssignment; onClose: () =
                   <TableCell align="right">Best</TableCell>
                   <TableCell align="right">OK</TableCell>
                   <TableCell align="right">Wrong</TableCell>
-                  <TableCell align="right">Time ran out</TableCell>
+                  <TableCell align="right">Timed out</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>

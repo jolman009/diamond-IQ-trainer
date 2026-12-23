@@ -19,17 +19,26 @@ import { DiamondIQLogo } from '@/components/DiamondIQLogo';
 import { useAuth } from '@/contexts/AuthContext';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
-type AuthMode = 'login' | 'signup';
+type AuthMode = 'login' | 'signup' | 'reset';
+
+const SUBTITLES: Record<AuthMode, string> = {
+  login: 'Sign in to continue training',
+  signup: 'Create your account',
+  reset: "Enter your email and we'll send you a link to choose a new password",
+};
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login, signup, isLoading, error, clearError } = useAuth();
+  const { login, signup, sendPasswordReset, isLoading, error, clearError } = useAuth();
 
   const [searchParams] = useSearchParams();
-  // /login?mode=signup opens straight on the Sign Up tab (used by landing page CTAs)
-  const [mode, setMode] = useState<AuthMode>(
-    searchParams.get('mode') === 'signup' ? 'signup' : 'login'
-  );
+  // /login?mode=signup opens straight on the Sign Up tab (landing page and
+  // invites); ?mode=reset on the forgotten password form.
+  const [mode, setMode] = useState<AuthMode>(() => {
+    const wanted = searchParams.get('mode');
+    return wanted === 'signup' || (wanted === 'reset' && isSupabaseConfigured) ? wanted : 'login';
+  });
+  const [isSending, setIsSending] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -37,7 +46,7 @@ export const LoginPage: React.FC = () => {
   const [localError, setLocalError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const handleModeChange = (_: React.SyntheticEvent, newMode: AuthMode) => {
+  const changeMode = (newMode: AuthMode) => {
     setMode(newMode);
     setLocalError(null);
     setSuccessMessage(null);
@@ -51,26 +60,33 @@ export const LoginPage: React.FC = () => {
     clearError();
 
     try {
-      if (mode === 'signup') {
+      if (mode === 'reset') {
+        setIsSending(true);
+        await sendPasswordReset(email);
+        setSuccessMessage(
+          `If ${email} has an account, a link to choose a new password is on its way. Check your spam folder too.`
+        );
+      } else if (mode === 'signup') {
         if (password !== confirmPassword) {
           setLocalError('Passwords do not match');
           return;
         }
-        await signup({ email, password, displayName: displayName || undefined });
-        // If we get here without throwing, user is logged in (no email confirmation)
-        void navigate('/');
+        const result = await signup({ email, password, displayName: displayName || undefined });
+        if (result === 'confirm-email') {
+          setSuccessMessage(
+            `Almost there! We sent a link to ${email}. Open it to finish creating your account. Already have an account? Sign in instead.`
+          );
+        } else {
+          void navigate('/');
+        }
       } else {
         await login({ email, password });
         void navigate('/');
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Authentication failed';
-      // Check if it's an email confirmation message
-      if (message.includes('confirmation')) {
-        setSuccessMessage(message);
-      } else {
-        setLocalError(message);
-      }
+      setLocalError(err instanceof Error ? err.message : 'Authentication failed');
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -97,15 +113,15 @@ export const LoginPage: React.FC = () => {
               <RouterLink to="/welcome" aria-label="Diamond IQ home">
                 <DiamondIQLogo variant="horizontal" height={72} />
               </RouterLink>
-              <Typography variant="body2" sx={{ color: 'grey.400' }}>
-                {mode === 'login' ? 'Sign in to continue training' : 'Create your account'}
+              <Typography variant="body2" sx={{ color: 'grey.400', textAlign: 'center' }}>
+                {SUBTITLES[mode]}
               </Typography>
             </Stack>
 
             {/* Auth Mode Tabs */}
             <Tabs
-              value={mode}
-              onChange={handleModeChange}
+              value={mode === 'signup' ? 'signup' : 'login'}
+              onChange={(_, newMode: AuthMode) => changeMode(newMode)}
               centered
               sx={{
                 mb: 3,
@@ -143,6 +159,7 @@ export const LoginPage: React.FC = () => {
                     onChange={(e) => setDisplayName(e.target.value)}
                     disabled={isLoading}
                     placeholder="Your name"
+                    autoComplete="name"
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         '& fieldset': { borderColor: 'grey.700' },
@@ -163,6 +180,7 @@ export const LoginPage: React.FC = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isLoading}
                   placeholder="you@example.com"
+                  autoComplete="email"
                   autoFocus
                   required
                   sx={{
@@ -176,32 +194,36 @@ export const LoginPage: React.FC = () => {
                 />
 
                 {/* Password Field */}
-                <TextField
-                  fullWidth
-                  label="Password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                  placeholder="••••••••"
-                  required
-                  helperText={mode === 'signup' ? 'Minimum 6 characters' : undefined}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      '& fieldset': { borderColor: 'grey.700' },
-                      '&:hover fieldset': { borderColor: 'grey.500' },
-                    },
-                    '& .MuiInputLabel-root': { color: 'grey.400' },
-                    '& .MuiInputBase-input': { color: 'white' },
-                    '& .MuiFormHelperText-root': { color: 'grey.500' },
-                  }}
-                />
+                {mode !== 'reset' && (
+                  <TextField
+                    fullWidth
+                    label="Password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={isLoading}
+                    placeholder="••••••••"
+                    required
+                    helperText={mode === 'signup' ? 'Minimum 6 characters' : undefined}
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        '& fieldset': { borderColor: 'grey.700' },
+                        '&:hover fieldset': { borderColor: 'grey.500' },
+                      },
+                      '& .MuiInputLabel-root': { color: 'grey.400' },
+                      '& .MuiInputBase-input': { color: 'white' },
+                      '& .MuiFormHelperText-root': { color: 'grey.500' },
+                    }}
+                  />
+                )}
 
                 {/* Confirm Password (Signup only) */}
                 {mode === 'signup' && (
                   <TextField
                     fullWidth
                     label="Confirm Password"
+                    autoComplete="new-password"
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
@@ -225,17 +247,28 @@ export const LoginPage: React.FC = () => {
                   variant="contained"
                   size="large"
                   type="submit"
-                  disabled={isLoading}
+                  disabled={isLoading || isSending}
                   sx={{ mt: 2 }}
                 >
-                  {isLoading ? (
+                  {isLoading || isSending ? (
                     <CircularProgress size={24} />
                   ) : mode === 'login' ? (
                     'Sign In'
+                  ) : mode === 'reset' ? (
+                    'Send reset link'
                   ) : (
                     'Create Account'
                   )}
                 </Button>
+
+                {isSupabaseConfigured && mode !== 'signup' && (
+                  <Button
+                    size="small"
+                    onClick={() => changeMode(mode === 'reset' ? 'login' : 'reset')}
+                  >
+                    {mode === 'reset' ? 'Back to sign in' : 'Forgot your password?'}
+                  </Button>
+                )}
               </Stack>
             </form>
 
@@ -245,7 +278,8 @@ export const LoginPage: React.FC = () => {
                 <Divider sx={{ my: 3, borderColor: 'grey.700' }} />
                 <Box sx={{ p: 2, bgcolor: 'rgba(255,255,255,0.05)', borderRadius: 1 }}>
                   <Typography variant="caption" sx={{ color: 'grey.400' }}>
-                    <strong>Demo Mode:</strong> Supabase is not configured. Use any email and password to sign in. Your session is stored locally.
+                    <strong>Demo Mode:</strong> Supabase is not configured. Use any email and
+                    password to sign in. Your session is stored locally.
                   </Typography>
                 </Box>
               </>

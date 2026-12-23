@@ -295,7 +295,7 @@ export const STARTER_DATASET: ScenarioPack = {
       category: 'bases-empty',
       title: 'Grounder to Shortstop, Bases Empty',
       description:
-        'Runners on base are empty. Batter hits a hard grounder to the shortstop. The batter is running hard down the line.',
+        'Bases are empty. Batter hits a hard grounder to the shortstop. The batter is running hard down the line.',
       outs: 1,
       runners: [],
       question: 'Where should the shortstop throw the ball?',

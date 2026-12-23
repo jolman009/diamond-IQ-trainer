@@ -18,3 +18,10 @@ export const ROLE_HOME: Record<UserRole, string> = {
 export function roleLabel(role: UserRole | null | undefined): string {
   return role ? ROLE_LABELS[role] : 'No role';
 }
+
+/** Roles inside one team. The database calls coaches "admin" and players "member". */
+export const TEAM_ROLE_LABELS: Record<'owner' | 'admin' | 'member', string> = {
+  owner: 'Owner',
+  admin: 'Coach',
+  member: 'Player',
+};

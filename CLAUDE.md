@@ -28,12 +28,12 @@ CI: `.github/workflows/checks.yml` runs `pnpm type-check`, `pnpm lint` and `pnpm
 ### Routing & Layout
 
 `App.tsx` defines all routes inside `BrowserRouter > AuthProvider > Routes`. Three route types:
-- **Public**: `/welcome`, `/login`, `/preview` — no auth required, no sidebar
+- **Public**: `/welcome`, `/login` (`?mode=signup`, `?mode=reset`), `/reset-password` (where password reset emails lead) — no auth required, no sidebar. Unknown addresses show `NotFoundPage`
 - **Onboarding**: `/onboarding` — protected but skips onboarding-complete check
 - **Role home**: `/` — `RoleHome` sends players to `/scenarios`, coaches to `/coach`, admins to `/admin`
 - **Protected with Layout**: `/scenarios`, `/drill`, `/progress`, `/leaderboard`, `/teams`, `/assignments`, `/assignments/:id` — wrapped in `ProtectedRoute > Layout` (sidebar + nav)
 - **Invite links**: `/join/:token` — public; signed-out visitors are sent to sign in and the invite is remembered (`RoleHome` brings them back)
-- **Role-limited**: `/coach`, `/coach/plans`, `/coach/plans/:id` and `/club` (coach, admin), `/parent` (parent, admin) and `/admin` (admin) — wrapped in `ProtectedRoute > RoleRoute > Layout`. Admin actions go through `admin_*` database functions that re-check the role server-side.
+- **Role-limited**: `/coach`, `/coach/plans`, `/coach/plans/:id` and `/club` (coach, admin), `/parent` (parent, admin) and `/admin`, `/preview` (admin; `/preview` is the animation review tool and has no sidebar) — wrapped in `ProtectedRoute > RoleRoute > Layout`. Admin actions go through `admin_*` database functions that re-check the role server-side.
 
 `ProtectedRoute` checks auth state from `AuthContext`, redirects unauthenticated users to `/welcome`, and redirects users who haven't completed onboarding to `/onboarding`.
 
@@ -51,12 +51,17 @@ No global state library. State lives in:
 User action → local state update → localStorage save → debounced Supabase sync
 ```
 
+- Pages with a `DrillPlayer` use `useDrillSession`. Save in `onAnswered` (fires the moment the player answers, before the reveal), move on in `onNext`. Never save on Next: closing the page after the reveal would lose or undo the answer.
+- The copy in localStorage carries `ownerId`; another user's copy on a shared device is ignored (`utils/sessionOwner.ts`). The "Import Your Progress" dialog is only for progress made without an account.
+- `useSendWaitingAnswers` (in `Layout`) sends queued answers when the app opens or comes back online.
+- `AuthContext` keeps the same `user` object when nothing changed (Supabase repeats SIGNED_IN on every tab refocus), and uses the last known profile when the profile can't be loaded. Depend on `user?.id`, not `user`, in effects.
+
 All features work without Supabase. Services gracefully degrade when env vars are missing.
 
 ### Core Domain Logic
 
 - **drillEngine.ts** — scenario selection: picks due scenarios first (sorted by lowest correctness rate, then fewest repetitions), falls back to the soonest-due scenario.
-- **leitnerAlgorithm.ts** — SM-2 spaced repetition: maps answer quality (best/ok/bad/timeout) to quality scores, adjusts interval and ease factor (1.3–2.5).
+- **leitnerAlgorithm.ts** — SM-2 spaced repetition: maps answer quality (best/ok/bad/timeout) to quality scores, adjusts interval (in days, at most 365) and ease factor (1.3–2.5). Read stored intervals through `normalizeIntervalDays`, which repairs values older versions saved in the wrong unit.
 - **starterDataset.ts** — 86 curated `ScenarioV2` objects validated by Zod schemas at app startup. The last 18, plus `baseball-008` and `baseball-009`, are team defense scenarios (singles, extra-base hits, shallow pop flies, wheel play): each answer animates all nine players. Their movement lists are constants at the top of the file, changed per answer with `teamMoves()`; `ballLocation` says where the ball is drawn before the player answers. Levels run 8U to college; youth scenarios (ids `youth-8u-*`, `youth-10u-*`, `youth-12u-*`) use short sentences and one idea each. Field spots are named in `AnimationLocationEnum` (`types/scenario.ts`) and placed in `BaseballField.tsx`.
 
 ### Service Layer

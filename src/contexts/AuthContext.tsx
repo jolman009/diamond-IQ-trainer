@@ -1,8 +1,10 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { User as SupabaseUser, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { User, LoginCredentials, SignupCredentials } from '@/types/auth';
 import { getProfile } from '@/services/profileService';
+import { syncService } from '@/services/syncService';
+import { peekPendingInvite } from '@/services/clubService';
 
 interface AuthContextType {
   user: User | null;
@@ -11,10 +13,15 @@ interface AuthContextType {
   needsOnboarding: boolean;
   error: string | null;
   login: (credentials: LoginCredentials) => Promise<void>;
-  signup: (credentials: SignupCredentials) => Promise<void>;
+  /** Resolves to 'confirm-email' when the person must open an emailed link first. */
+  signup: (credentials: SignupCredentials) => Promise<'signed-in' | 'confirm-email'>;
   logout: () => Promise<void>;
   clearError: () => void;
   refreshProfile: () => Promise<void>;
+  /** True after opening a password reset link, until a new password is saved. */
+  isRecoveringPassword: boolean;
+  sendPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -35,6 +42,28 @@ function mapSupabaseUserBasic(supabaseUser: SupabaseUser): User {
   };
 }
 
+const PROFILE_CACHE_KEY = 'diamondiq-profile';
+const PROFILE_RETRY_MS = 15000;
+
+/** The last profile loaded on this device, for when there's no signal. */
+function readCachedUser(userId: string): User | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_CACHE_KEY);
+    const cached = raw ? (JSON.parse(raw) as User) : null;
+    return cached?.id === userId ? cached : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(user: User): void {
+  try {
+    localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(user));
+  } catch {
+    // Storage full or blocked: the app only loses its offline fallback.
+  }
+}
+
 /**
  * AuthProvider
  *
@@ -44,10 +73,24 @@ function mapSupabaseUserBasic(supabaseUser: SupabaseUser): User {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isRecoveringPassword, setIsRecoveringPassword] = useState(false);
+  const [profileStale, setProfileStale] = useState(false);
+  const userRef = useRef<User | null>(null);
+
+  /**
+   * Supabase repeats its "signed in" event every time the person comes back
+   * to the tab. Keep the same object when nothing changed, so pages don't
+   * reload themselves in the middle of a drill.
+   */
+  const setUser = (next: User | null) => {
+    if (JSON.stringify(userRef.current) === JSON.stringify(next)) return;
+    userRef.current = next;
+    setUserState(next);
+  };
 
   /**
    * Load full profile data from Supabase and merge with user
@@ -59,11 +102,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       return basicUser;
     }
 
-    const profile = await getProfile(supabaseUser.id);
+    let profile;
+    try {
+      profile = await getProfile(supabaseUser.id);
+      setProfileStale(false);
+    } catch {
+      // No signal is not the same as a new account: use what we knew before
+      // and try again shortly, instead of asking them to set up their profile.
+      setProfileStale(true);
+      const known = userRef.current?.id === supabaseUser.id ? userRef.current : null;
+      return known ?? readCachedUser(supabaseUser.id) ?? basicUser;
+    }
 
     if (profile) {
       setNeedsOnboarding(!profile.onboardingCompleted);
-      return {
+      const fullUser: User = {
         ...basicUser,
         name: profile.displayName || basicUser.name,
         avatarUrl: profile.avatarUrl || basicUser.avatarUrl,
@@ -72,6 +125,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         organization: profile.organization,
         isPremium: profile.isPremium,
       };
+      if (profile.onboardingCompleted) writeCachedUser(fullUser);
+      return fullUser;
     }
 
     // New user without profile data - needs onboarding
@@ -91,6 +146,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setUser(updatedUser);
     }
   };
+
+  // Profile couldn't be loaded: try again when back online, or in a while.
+  useEffect(() => {
+    if (!profileStale) return;
+    const retry = () => void refreshProfile().catch(console.error);
+    window.addEventListener('online', retry);
+    const timer = setInterval(retry, PROFILE_RETRY_MS);
+    return () => {
+      window.removeEventListener('online', retry);
+      clearInterval(timer);
+    };
+  }, [profileStale]);
 
   useEffect(() => {
     let isMounted = true;
@@ -140,12 +207,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
-      (_event: string, session: Session | null) => {
+      (event: string, session: Session | null) => {
         if (!isMounted) return;
+        if (event === 'PASSWORD_RECOVERY') setIsRecoveringPassword(true);
 
         if (!session?.user) {
           setUser(null);
           setNeedsOnboarding(false);
+          setIsRecoveringPassword(false);
+          setProfileStale(false);
           setIsLoading(false);
           return;
         }
@@ -220,7 +290,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
-  const signup = async (credentials: SignupCredentials): Promise<void> => {
+  const signup = async (
+    credentials: SignupCredentials
+  ): Promise<'signed-in' | 'confirm-email'> => {
     setIsLoading(true);
     setError(null);
 
@@ -243,13 +315,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         };
         setUser(demoUser);
         localStorage.setItem('adaptive-trainer-user', JSON.stringify(demoUser));
-        return;
+        return 'signed-in';
       }
 
+      // The confirmation link may be opened on another device, so it carries
+      // the invite the person came from.
+      const invite = peekPendingInvite();
       const { data, error: authError } = await supabase.auth.signUp({
         email: credentials.email,
         password: credentials.password,
         options: {
+          emailRedirectTo: `${window.location.origin}${invite ? `/join/${invite}` : '/'}`,
           data: {
             display_name: credentials.displayName || credentials.email.split('@')[0],
           },
@@ -262,15 +338,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // Check if email confirmation is required
       if (data.user && !data.session) {
-        throw new Error(
-          'Check your email for a confirmation link to complete signup.'
-        );
+        return 'confirm-email';
       }
 
       if (data.user) {
         const userWithProfile = await loadUserProfile(data.user);
         setUser(userWithProfile);
       }
+      return 'signed-in';
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Signup failed';
       setError(message);
@@ -290,11 +365,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       return;
     }
 
+    await syncService.signOut();
+    localStorage.removeItem(PROFILE_CACHE_KEY);
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) {
       console.error('Logout error:', signOutError);
     }
     setUser(null);
+  };
+
+  const sendPasswordReset = async (email: string): Promise<void> => {
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (resetError) throw new Error(resetError.message);
+  };
+
+  const updatePassword = async (password: string): Promise<void> => {
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) throw new Error(updateError.message);
+    setIsRecoveringPassword(false);
   };
 
   const clearError = () => setError(null);
@@ -312,6 +402,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         logout,
         clearError,
         refreshProfile,
+        isRecoveringPassword,
+        sendPasswordReset,
+        updatePassword,
       }}
     >
       {children}

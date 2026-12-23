@@ -19,11 +19,15 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  useMediaQuery,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { Play, Circle, CircleDot } from 'lucide-react';
 import { ScenarioV2, Position, PositionEnum } from '@/types/scenario';
 import { STARTER_DATASET } from '@/data/starterDataset';
 import { DrillPlayer } from '@/components/DrillPlayer';
+import { useDrillSession } from '@/hooks/useDrillSession';
+import { levelLabel, plural, positionLabel, titleCase } from '@/utils/labels';
 
 type BaseConfiguration =
   | 'bases-empty'
@@ -53,19 +57,6 @@ const BASE_OPTIONS: BaseOption[] = [
   { id: 'bases-loaded', label: 'Bases Loaded', runners: ['1b', '2b', '3b'], description: 'Runners on all bases' },
 ];
 
-const POSITION_LABELS: Record<Position, string> = {
-  c: 'Catcher',
-  p: 'Pitcher',
-  '1b': 'First Base',
-  '2b': 'Second Base',
-  '3b': 'Third Base',
-  ss: 'Shortstop',
-  lf: 'Left Field',
-  cf: 'Center Field',
-  rf: 'Right Field',
-  dh: 'DH',
-};
-
 /**
  * ScenarioSelectPage
  *
@@ -74,15 +65,18 @@ const POSITION_LABELS: Record<Position, string> = {
  * - Number of outs (0, 1, 2)
  * - Position where the ball was hit
  *
- * Users can then start a drill with a specific scenario.
+ * Users can then drill one scenario. It counts like any other answer.
  */
 export const ScenarioSelectPage: React.FC = () => {
+  const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
+
   // Filter state
   const [selectedBase, setSelectedBase] = useState<BaseConfiguration | null>(null);
   const [selectedOuts, setSelectedOuts] = useState<number | null>(null);
   const [selectedPosition, setSelectedPosition] = useState<Position | null>(null);
 
   // Drill state
+  const { recordAnswer } = useDrillSession();
   const [activeScenario, setActiveScenario] = useState<ScenarioV2 | null>(null);
   const [showDrill, setShowDrill] = useState(false);
 
@@ -168,14 +162,6 @@ export const ScenarioSelectPage: React.FC = () => {
     setActiveScenario(null);
   };
 
-  const handleDrillAnswer = () => {
-    // In standalone mode, just close the dialog after viewing the result
-    setTimeout(() => {
-      setShowDrill(false);
-      setActiveScenario(null);
-    }, 2000);
-  };
-
   const renderBaseIcon = (runners: ('1b' | '2b' | '3b')[]) => {
     const has1b = runners.includes('1b');
     const has2b = runners.includes('2b');
@@ -246,7 +232,7 @@ export const ScenarioSelectPage: React.FC = () => {
       </Box>
 
       {/* Base Runner Configuration Grid */}
-        <Paper sx={{ p: 3, mb: 3 }}>
+        <Paper sx={{ p: { xs: 2, sm: 3 }, mb: 3 }}>
           <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
             Base Runner Situation
           </Typography>
@@ -281,7 +267,7 @@ export const ScenarioSelectPage: React.FC = () => {
                   </Typography>
                   <Chip
                     size="small"
-                    label={`${baseCounts[option.id]} scenarios`}
+                    label={plural(baseCounts[option.id], 'scenario')}
                     sx={{ fontSize: '0.7rem' }}
                   />
                 </CardContent>
@@ -291,7 +277,7 @@ export const ScenarioSelectPage: React.FC = () => {
         </Paper>
 
         {/* Outs and Position Filters */}
-        <Paper sx={{ p: 3, mb: 3 }}>
+        <Paper sx={{ p: { xs: 2, sm: 3 }, mb: 3 }}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={4}>
             {/* Outs Filter */}
             <Box>
@@ -303,26 +289,27 @@ export const ScenarioSelectPage: React.FC = () => {
                 exclusive
                 onChange={handleOutsChange}
                 size="small"
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
-                <ToggleButton value={0} sx={{ px: 3 }}>
+                <ToggleButton value={0} sx={{ px: { xs: 1.25, sm: 3 }, flex: 1, textTransform: 'none' }}>
                   <Stack direction="row" spacing={0.5} alignItems="center">
                     <Circle size={12} />
                     <Circle size={12} />
-                    <Typography variant="body2" sx={{ ml: 1 }}>0 Outs</Typography>
+                    <Typography variant="body2" sx={{ ml: 1, whiteSpace: 'nowrap' }}>0 Outs</Typography>
                   </Stack>
                 </ToggleButton>
-                <ToggleButton value={1} sx={{ px: 3 }}>
+                <ToggleButton value={1} sx={{ px: { xs: 1.25, sm: 3 }, flex: 1, textTransform: 'none' }}>
                   <Stack direction="row" spacing={0.5} alignItems="center">
                     <CircleDot size={12} />
                     <Circle size={12} />
-                    <Typography variant="body2" sx={{ ml: 1 }}>1 Out</Typography>
+                    <Typography variant="body2" sx={{ ml: 1, whiteSpace: 'nowrap' }}>1 Out</Typography>
                   </Stack>
                 </ToggleButton>
-                <ToggleButton value={2} sx={{ px: 3 }}>
+                <ToggleButton value={2} sx={{ px: { xs: 1.25, sm: 3 }, flex: 1, textTransform: 'none' }}>
                   <Stack direction="row" spacing={0.5} alignItems="center">
                     <CircleDot size={12} />
                     <CircleDot size={12} />
-                    <Typography variant="body2" sx={{ ml: 1 }}>2 Outs</Typography>
+                    <Typography variant="body2" sx={{ ml: 1, whiteSpace: 'nowrap' }}>2 Outs</Typography>
                   </Stack>
                 </ToggleButton>
               </ToggleButtonGroup>
@@ -340,11 +327,22 @@ export const ScenarioSelectPage: React.FC = () => {
                 exclusive
                 onChange={handlePositionChange}
                 size="small"
-                sx={{ flexWrap: 'wrap', gap: 0.5 }}
+                sx={{
+                  flexWrap: 'wrap',
+                  gap: 1,
+                  // Separate buttons that can wrap, not one joined strip
+                  '& .MuiToggleButtonGroup-grouped': {
+                    m: 0,
+                    border: 1,
+                    borderColor: 'divider',
+                    borderRadius: 1,
+                    textTransform: 'none',
+                  },
+                }}
               >
                 {availablePositions.map((pos) => (
                   <ToggleButton key={pos} value={pos} sx={{ px: 2 }}>
-                    {POSITION_LABELS[pos]}
+                    {positionLabel(pos)}
                   </ToggleButton>
                 ))}
               </ToggleButtonGroup>
@@ -362,13 +360,13 @@ export const ScenarioSelectPage: React.FC = () => {
         </Paper>
 
         {/* Filtered Scenarios List */}
-        <Paper sx={{ p: 3 }}>
+        <Paper sx={{ p: { xs: 2, sm: 3 } }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
               Matching Scenarios
             </Typography>
             <Chip
-              label={`${filteredScenarios.length} scenario${filteredScenarios.length !== 1 ? 's' : ''}`}
+              label={plural(filteredScenarios.length, 'scenario')}
               color="primary"
               variant="outlined"
             />
@@ -389,18 +387,22 @@ export const ScenarioSelectPage: React.FC = () => {
                     <ListItemButton onClick={() => handleStartScenario(scenario)}>
                       <ListItemText
                         primary={
-                          <Stack direction="row" alignItems="center" spacing={1}>
-                            <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                              {scenario.title}
-                            </Typography>
+                          <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                            {scenario.title}
+                          </Typography>
+                        }
+                        secondary={
+                          <Stack
+                            direction="row"
+                            alignItems="center"
+                            columnGap={1.5}
+                            rowGap={0.5}
+                            flexWrap="wrap"
+                            sx={{ mt: 0.5 }}
+                          >
                             <Chip
                               size="small"
-                              label={scenario.sport}
-                              sx={{ fontSize: '0.7rem', textTransform: 'capitalize' }}
-                            />
-                            <Chip
-                              size="small"
-                              label={scenario.difficulty || 'medium'}
+                              label={titleCase(scenario.difficulty || 'medium')}
                               color={
                                 scenario.difficulty === 'easy'
                                   ? 'success'
@@ -409,26 +411,22 @@ export const ScenarioSelectPage: React.FC = () => {
                                   : 'warning'
                               }
                               variant="outlined"
-                              sx={{ fontSize: '0.7rem' }}
+                              sx={{ fontSize: '0.7rem', height: 20 }}
                             />
-                          </Stack>
-                        }
-                        secondary={
-                          <Stack direction="row" spacing={2} sx={{ mt: 0.5 }}>
                             <Typography variant="caption" color="textSecondary">
-                              {scenario.outs} out{scenario.outs !== 1 ? 's' : ''}
-                            </Typography>
-                            {scenario.position && (
-                              <Typography variant="caption" color="textSecondary">
-                                Position: {POSITION_LABELS[scenario.position]}
-                              </Typography>
-                            )}
-                            <Typography variant="caption" color="textSecondary">
-                              Level: {scenario.level}
+                              {[
+                                titleCase(scenario.sport),
+                                levelLabel(scenario.level),
+                                plural(scenario.outs, 'out'),
+                                ...(scenario.position ? [positionLabel(scenario.position)] : []),
+                              ].join(' · ')}
                             </Typography>
                           </Stack>
                         }
+                        primaryTypographyProps={{ component: 'div' }}
+                        secondaryTypographyProps={{ component: 'div' }}
                       />
+                      {/* The whole row opens the drill; phones need the width for the title. */}
                       <Button
                         variant="contained"
                         size="small"
@@ -437,9 +435,13 @@ export const ScenarioSelectPage: React.FC = () => {
                           e.stopPropagation();
                           handleStartScenario(scenario);
                         }}
+                        sx={{ display: { xs: 'none', sm: 'inline-flex' }, ml: 2, flexShrink: 0 }}
                       >
                         Practice
                       </Button>
+                      <Box sx={{ display: { sm: 'none' }, color: 'primary.main', ml: 1 }}>
+                        <Play size={20} aria-hidden />
+                      </Box>
                     </ListItemButton>
                   </ListItem>
                 </React.Fragment>
@@ -454,7 +456,8 @@ export const ScenarioSelectPage: React.FC = () => {
           onClose={handleCloseDrill}
           maxWidth="md"
           fullWidth
-          PaperProps={{ sx: { maxHeight: '90vh' } }}
+          fullScreen={isPhone}
+          PaperProps={{ sx: { maxHeight: { sm: '90vh' } } }}
         >
           <DialogTitle>
             <Stack direction="row" justifyContent="space-between" alignItems="center">
@@ -468,8 +471,9 @@ export const ScenarioSelectPage: React.FC = () => {
             {activeScenario && (
               <DrillPlayer
                 scenario={activeScenario}
-                onAnswer={handleDrillAnswer}
-                isLoading={false}
+                onAnswered={(quality, details) => recordAnswer(activeScenario.id, quality, details)}
+                onNext={handleCloseDrill}
+                nextLabel="Done"
               />
             )}
           </DialogContent>

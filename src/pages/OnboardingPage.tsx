@@ -155,7 +155,19 @@ export const OnboardingPage: React.FC = () => {
                   value={role}
                   exclusive
                   onChange={handleRoleChange}
-                  sx={{ width: '100%', flexDirection: 'column', gap: 1 }}
+                  sx={{
+                    width: '100%',
+                    flexDirection: 'column',
+                    gap: 1,
+                    // Separate cards, each with its own full border
+                    '& .MuiToggleButtonGroup-grouped': {
+                      m: 0,
+                      border: 1,
+                      borderColor: 'divider',
+                      borderRadius: 2,
+                      '&.Mui-selected': { borderColor: 'primary.main' },
+                    },
+                  }}
                 >
                   {roleOptions.map((option) => (
                     <ToggleButton
@@ -165,11 +177,8 @@ export const OnboardingPage: React.FC = () => {
                         justifyContent: 'flex-start',
                         textAlign: 'left',
                         p: 2,
-                        border: 1,
-                        borderColor: 'divider',
                         '&.Mui-selected': {
                           bgcolor: 'primary.50',
-                          borderColor: 'primary.main',
                           '&:hover': {
                             bgcolor: 'primary.100',
                           },

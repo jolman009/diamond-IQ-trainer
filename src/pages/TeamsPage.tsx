@@ -49,6 +49,8 @@ import {
   Clock,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { plural } from '@/utils/labels';
+import { TEAM_ROLE_LABELS } from '@/utils/roles';
 import { UserTeam, TeamRole } from '@/types/supabase';
 import {
   getUserTeams,
@@ -189,7 +191,7 @@ export const TeamsPage: React.FC = () => {
     }
 
     if (result.requiresApproval) {
-      setSuccess('Join request sent! Waiting for team admin approval.');
+      setSuccess('Join request sent! Waiting for a coach to approve it.');
     } else {
       setSuccess('Successfully joined the team!');
     }
@@ -309,7 +311,11 @@ export const TeamsPage: React.FC = () => {
     }
   };
 
-  const canManageMembers = selectedTeam?.user_role === 'owner' || selectedTeam?.user_role === 'admin';
+  const canManage = (team: UserTeam | null) =>
+    team?.user_role === 'owner' || team?.user_role === 'admin';
+  const canManageMembers = canManage(selectedTeam);
+  // Players only join teams; making them is for coaches (and anyone already allowed to).
+  const showCreate = isPremium || user?.role === 'coach' || user?.role === 'admin';
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto' }}>
@@ -320,7 +326,9 @@ export const TeamsPage: React.FC = () => {
             My Teams
           </Typography>
           <Typography variant="body2" color="textSecondary">
-            Create or join teams to compete with friends and teammates.
+            {showCreate
+              ? 'Create or join teams to compete with friends and teammates.'
+              : "Join your team with your coach's code."}
           </Typography>
         </Box>
         <Stack direction="row" spacing={2}>
@@ -331,18 +339,20 @@ export const TeamsPage: React.FC = () => {
           >
             Join Team
           </Button>
-          <Tooltip title={isPremium ? '' : 'Premium feature - Upgrade to create teams'}>
-            <span>
-              <Button
-                variant="contained"
-                startIcon={<Plus size={18} />}
-                onClick={() => setCreateDialogOpen(true)}
-                disabled={!isPremium}
-              >
-                Create Team
-              </Button>
-            </span>
-          </Tooltip>
+          {showCreate && (
+            <Tooltip title={isPremium ? '' : 'Creating a team needs premium'}>
+              <span>
+                <Button
+                  variant="contained"
+                  startIcon={<Plus size={18} />}
+                  onClick={() => setCreateDialogOpen(true)}
+                  disabled={!isPremium}
+                >
+                  Create Team
+                </Button>
+              </span>
+            </Tooltip>
+          )}
         </Stack>
       </Box>
 
@@ -359,10 +369,10 @@ export const TeamsPage: React.FC = () => {
       )}
 
       {/* Premium Notice */}
-      {!isPremium && (
+      {!isLoading && showCreate && !isPremium && (
         <Alert severity="info" sx={{ mb: 3 }}>
-          <strong>Want to create teams?</strong> Upgrade to premium to create and manage your own teams.
-          You can still join teams created by premium users.
+          Creating a team needs premium. Ask a Diamond IQ admin to turn it on for your account. You can
+          still join a team with its code.
         </Alert>
       )}
 
@@ -375,12 +385,14 @@ export const TeamsPage: React.FC = () => {
         /* Empty State */
         <Card>
           <CardContent sx={{ textAlign: 'center', py: 6 }}>
-            <Users size={48} style={{ opacity: 0.5, marginBottom: 16 }} />
+            <Users size={48} style={{ opacity: 0.5, margin: '0 auto 16px' }} />
             <Typography variant="h6" gutterBottom>
               No teams yet
             </Typography>
             <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
-              Join an existing team with a code, or create your own team to compete with friends.
+              {isPremium
+                ? 'Join a team with its code, or create your own.'
+                : 'Ask your coach for the team code, or open the invite link they sent you.'}
             </Typography>
             <Stack direction="row" spacing={2} justifyContent="center">
               <Button variant="outlined" onClick={() => setJoinDialogOpen(true)}>
@@ -408,7 +420,7 @@ export const TeamsPage: React.FC = () => {
                       </Typography>
                       <Chip
                         icon={getRoleIcon(team.user_role)}
-                        label={team.user_role}
+                        label={TEAM_ROLE_LABELS[team.user_role]}
                         size="small"
                         color={getRoleColor(team.user_role)}
                         variant={team.user_role === 'member' ? 'outlined' : 'filled'}
@@ -416,8 +428,11 @@ export const TeamsPage: React.FC = () => {
                     </Stack>
                     <Stack direction="row" spacing={2} sx={{ mt: 1 }}>
                       <Typography variant="body2" color="textSecondary">
-                        <Users size={14} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                        {team.member_count} members
+                        <Users
+                          size={14}
+                          style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }}
+                        />
+                        {plural(team.member_count, 'member')}
                       </Typography>
                       <Typography variant="body2" color="textSecondary">
                         Owner: {team.owner_name || 'Unknown'}
@@ -440,7 +455,7 @@ export const TeamsPage: React.FC = () => {
                       size="small"
                       onClick={() => void handleOpenManage(team)}
                     >
-                      {canManageMembers ? 'Manage' : 'View'}
+                      {canManage(team) ? 'Manage' : 'View'}
                     </Button>
                   </Stack>
                 </Stack>
@@ -503,7 +518,7 @@ export const TeamsPage: React.FC = () => {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Typography variant="body2" color="textSecondary">
-              Enter the 8-character join code provided by your team owner or admin.
+              Enter the 8-character join code from your coach.
             </Typography>
             <TextField
               label="Join Code"
@@ -601,7 +616,7 @@ export const TeamsPage: React.FC = () => {
                       <TableCell>
                         <Chip
                           icon={getRoleIcon(member.role)}
-                          label={member.role}
+                          label={TEAM_ROLE_LABELS[member.role]}
                           size="small"
                           color={getRoleColor(member.role)}
                           variant={member.role === 'member' ? 'outlined' : 'filled'}
@@ -617,6 +632,7 @@ export const TeamsPage: React.FC = () => {
                           {member.role !== 'owner' && member.user_id !== user?.id && (
                             <IconButton
                               size="small"
+                              aria-label={`Options for ${member.display_name || member.email || 'member'}`}
                               onClick={(e) => {
                                 setMenuAnchor(e.currentTarget);
                                 setMenuMember(member);
@@ -706,7 +722,7 @@ export const TeamsPage: React.FC = () => {
             <ListItemIcon>
               <Shield size={16} />
             </ListItemIcon>
-            <ListItemText>Make Admin</ListItemText>
+            <ListItemText>Make coach</ListItemText>
           </MenuItem>
         )}
         {menuMember?.role === 'admin' && (
@@ -714,7 +730,7 @@ export const TeamsPage: React.FC = () => {
             <ListItemIcon>
               <User size={16} />
             </ListItemIcon>
-            <ListItemText>Remove Admin</ListItemText>
+            <ListItemText>Change to player</ListItemText>
           </MenuItem>
         )}
         <Divider />

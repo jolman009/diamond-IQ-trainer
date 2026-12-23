@@ -32,6 +32,7 @@ import {
   scenariosForTendencies,
 } from '@/data/scoutingTendencies';
 import { createAssignment, type AssignmentMode } from '@/services/assignmentService';
+import { levelLabel, titleCase } from '@/utils/labels';
 import { situationLabel } from '@/utils/teamInsights';
 import type { ScenarioV2, Sport } from '@/types/scenario';
 
@@ -73,6 +74,7 @@ export const CreateAssignmentDialog: React.FC<Props> = ({
   const [title, setTitle] = useState('');
   const [titleEdited, setTitleEdited] = useState(false);
   const [dueDate, setDueDate] = useState('');
+  const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
   const [note, setNote] = useState('');
   const [sport, setSport] = useState<SportChoice>('all');
 
@@ -380,7 +382,7 @@ export const CreateAssignmentDialog: React.FC<Props> = ({
                       </ListItemIcon>
                       <ListItemText
                         primary={s.title}
-                        secondary={`${s.sport} · ${situationLabel(s.category)} · ${s.level}`}
+                        secondary={`${titleCase(s.sport)} · ${situationLabel(s.category)} · ${levelLabel(s.level)}`}
                       />
                     </ListItemButton>
                   </ListItem>
@@ -432,6 +434,9 @@ export const CreateAssignmentDialog: React.FC<Props> = ({
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
+              inputProps={{ min: today }}
+              error={dueDate !== '' && dueDate < today}
+              helperText={dueDate !== '' && dueDate < today ? 'This date has passed' : undefined}
               sx={{ minWidth: 180 }}
             />
           </Stack>

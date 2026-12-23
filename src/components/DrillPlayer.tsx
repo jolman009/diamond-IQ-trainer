@@ -20,6 +20,7 @@ import { ScenarioV2, Position, AnswerAnimation, AnimationLocation } from '@/type
 import { AnswerQuality } from '@/types/drillSession';
 import { BaseballField } from './BaseballField';
 import { playAnswerSound } from '@/utils/sounds';
+import { levelLabel, runnersLabel } from '@/utils/labels';
 
 /** What was picked: the answer's id (null when time ran out) and how long it took. */
 export interface AnswerDetails {
@@ -46,7 +47,16 @@ function shuffledChoices(): Choice[] {
 
 interface DrillPlayerProps {
   scenario: ScenarioV2;
-  onAnswer: (quality: AnswerQuality, details: AnswerDetails) => void;
+  /**
+   * Called the moment an answer is given (or time runs out), before the
+   * reveal. Save here: once the right answer shows, the player must not be
+   * able to undo theirs by closing or reloading the page.
+   */
+  onAnswered: (quality: AnswerQuality, details: AnswerDetails) => void;
+  /** Called when the player is done reading the reveal and taps Next. */
+  onNext: () => void;
+  /** Change this to start over with the same scenario (e.g. only one matches). */
+  round?: number;
   isLoading?: boolean;
   currentStreak?: number;
   /**
@@ -73,7 +83,7 @@ interface DrillPlayerProps {
  * 2. Timer with pressure element (countdown optional)
  * 3. Three answer buttons (BEST, OK, BAD), shown in a random order
  * 4. Reveal phase showing correct answer + coaching cue
- * 5. Auto-advances to next scenario on answer
+ * 5. Next button, once the player has read the cue
  *
  * States:
  * - ANSWERING: User can click BEST/OK/BAD buttons
@@ -82,7 +92,9 @@ interface DrillPlayerProps {
  */
 export const DrillPlayer: React.FC<DrillPlayerProps> = ({
   scenario,
-  onAnswer,
+  onAnswered,
+  onNext,
+  round = 0,
   isLoading = false,
   currentStreak = 0,
   lockedTiming,
@@ -102,7 +114,8 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
   const isHeld = waiting && !practiceMode;
   const [choiceOrder, setChoiceOrder] = useState<Choice[]>(shuffledChoices);
   const shownAt = useRef(Date.now());
-  const answerDetails = useRef<AnswerDetails>({ choiceId: null, responseMs: 0 });
+  const hasAnswered = useRef(false); // one answer per round, whatever else fires
+  const root = useRef<HTMLDivElement>(null);
   const maxTime = 30; // seconds for pressure element
 
   // Timer logic - disabled in practice mode
@@ -110,17 +123,16 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
     if (phase !== 'answering' || isPaused || practiceMode || isHeld) return;
 
     const interval = setInterval(() => {
-      setTimeElapsed((prev) => {
-        if (prev >= maxTime) {
-          handleTimeout();
-          return prev;
-        }
-        return prev + 1;
-      });
+      setTimeElapsed((prev) => Math.min(prev + 1, maxTime));
     }, 1000);
 
     return () => clearInterval(interval);
   }, [phase, isPaused, practiceMode, isHeld]);
+
+  // Out of time
+  useEffect(() => {
+    if (phase === 'answering' && !practiceMode && timeElapsed >= maxTime) finish('timeout', null);
+  }, [phase, practiceMode, timeElapsed]);
 
   // Reset state when scenario changes
   useEffect(() => {
@@ -131,35 +143,34 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
     setIsPaused(false);
     setChoiceOrder(shuffledChoices());
     shownAt.current = Date.now();
-  }, [scenario.id]);
+    hasAnswered.current = false;
+  }, [scenario.id, round]);
+
+  // Phones: bring the field, question and answers onto one screen whenever the
+  // clock starts, and back up to the field to watch the play after answering.
+  useEffect(() => {
+    if (isHeld || window.innerWidth >= 600) return;
+    root.current?.scrollIntoView({ block: 'start' });
+  }, [scenario.id, round, phase, isHeld]);
 
   // Handler functions
-  const handleAnswerClick = (quality: Choice) => {
-    answerDetails.current = { choiceId: scenario[quality].id, responseMs: Date.now() - shownAt.current };
+  const finish = (quality: AnswerQuality, choiceId: string | null) => {
+    if (hasAnswered.current) return;
+    hasAnswered.current = true;
+    onAnswered(quality, { choiceId, responseMs: Date.now() - shownAt.current });
     setSelectedQuality(quality);
     setPhase('revealing');
     setIsAnimating(true);
     playAnswerSound(quality);
   };
 
+  const handleAnswerClick = (quality: Choice) => finish(quality, scenario[quality].id);
+
   const startClock = () => {
     setWaiting(false);
     setTimeElapsed(0);
     shownAt.current = Date.now();
   };
-
-  const handleTimeout = () => {
-    answerDetails.current = { choiceId: null, responseMs: Date.now() - shownAt.current };
-    setSelectedQuality('timeout');
-    setPhase('revealing');
-    setIsAnimating(true);
-    playAnswerSound('timeout');
-  };
-
-  const handleNextScenario = useCallback(() => {
-    if (!selectedQuality) return;
-    onAnswer(selectedQuality, answerDetails.current);
-  }, [selectedQuality, onAnswer]);
 
   const handleReplay = useCallback(() => {
     setIsAnimating(false);
@@ -207,7 +218,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
           case ' ': // Spacebar
           case 'Enter':
             event.preventDefault();
-            handleNextScenario();
+            onNext();
             break;
           case 'r': // Replay animation
           case 'R':
@@ -220,7 +231,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [phase, isPaused, isLoading, handleNextScenario, handleReplay, choiceOrder, canPause, isHeld]);
+  }, [phase, isPaused, isLoading, onNext, handleReplay, choiceOrder, canPause, isHeld]);
 
   // Get answer option based on quality
   const getAnswerOption = (quality: AnswerQuality) => {
@@ -261,17 +272,17 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
   };
 
   return (
-    <Box sx={{ py: { xs: 1, md: 2 } }}>
+    <Box ref={root} sx={{ py: { xs: 1, md: 2 } }}>
       <Grid container spacing={{ xs: 2, md: 3 }}>
         {/* Left/Top Panel: Emphasized Field Visualization */}
         <Grid item xs={12} md={7} lg={8}>
           <Paper
             elevation={3}
             sx={{
-              p: { xs: 2, md: 4 },
+              p: { xs: 0.5, sm: 2, md: 4 },
               bgcolor: '#f0f4f8', // Light grey-blue background for contrast
               borderRadius: { xs: 2, md: 3 },
-              minHeight: { xs: 250, sm: 300, md: 500 },
+              minHeight: { sm: 300, md: 500 },
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -279,7 +290,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
               overflow: 'hidden',
             }}
           >
-            <Box sx={{ width: '100%', maxWidth: { xs: '85%', sm: '90%', md: '100%' }, aspectRatio: '1/1' }}>
+            <Box sx={{ width: '100%', maxWidth: { xs: 'min(100%, 22vh)', sm: '90%', md: '100%' }, aspectRatio: '1/1' }}>
               <BaseballField
                 sport={scenario.sport}
                 runners={scenario.runners}
@@ -300,7 +311,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
               <CardContent sx={{ p: { xs: 1.5, md: 2 }, '&:last-child': { pb: { xs: 1.5, md: 2 } } }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
                   <Stack direction="row" spacing={1} alignItems="center">
-                    <Chip label={scenario.level.toUpperCase()} size="small" color="primary" variant="outlined" />
+                    <Chip label={levelLabel(scenario.level)} size="small" color="primary" variant="outlined" />
                     {currentStreak > 0 && (
                       <Chip
                         icon={<Flame size={14} color="#ff6b35" />}
@@ -331,9 +342,12 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
 
                 <Stack direction="row" spacing={0.5} sx={{ mt: 1 }} flexWrap="wrap" useFlexGap>
                   <Chip label={`Outs: ${scenario.outs}`} size="small" />
-                  {scenario.runners.length > 0 && (
-                    <Chip label={`Runners: ${scenario.runners.join(', ')}`} size="small" color="error" variant="outlined" />
-                  )}
+                  <Chip
+                    label={runnersLabel(scenario.runners)}
+                    size="small"
+                    color={scenario.runners.length > 0 ? 'error' : 'default'}
+                    variant="outlined"
+                  />
                   {scenario.position && (
                     <Chip label={`You: ${scenario.position.toUpperCase()}`} size="small" color="secondary" />
                   )}
@@ -400,7 +414,11 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
                   {!practiceMode && (
                     <Stack direction="row" spacing={0.5} alignItems="center">
                       {canPause && (
-                        <IconButton size="small" onClick={() => setIsPaused(!isPaused)} sx={{ p: 0.5 }}>
+                        <IconButton
+                          size="small"
+                          onClick={() => setIsPaused(!isPaused)}
+                          aria-label={isPaused ? 'Resume the timer' : 'Pause the timer'}
+                        >
                           {isPaused ? <Play size={14} /> : <Pause size={14} />}
                         </IconButton>
                       )}
@@ -457,9 +475,10 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
                     onClick={() => handleAnswerClick(choice)}
                     disabled={isLoading || isPaused || isHeld}
                     sx={{
-                      py: { xs: 1.25, md: 1.5 },
+                      py: { xs: 1, md: 1.5 },
+                      lineHeight: 1.35,
                       fontWeight: 600,
-                      fontSize: { xs: '0.9rem', md: '1rem' },
+                      fontSize: { xs: '0.85rem', md: '1rem' },
                       justifyContent: 'flex-start',
                       textAlign: 'left',
                       textTransform: 'none',
@@ -543,7 +562,7 @@ export const DrillPlayer: React.FC<DrillPlayerProps> = ({
                   variant="contained"
                   size="large"
                   fullWidth
-                  onClick={handleNextScenario}
+                  onClick={onNext}
                   disabled={isLoading}
                   sx={{ py: { xs: 1.25, md: 1.5 }, fontWeight: 600, fontSize: { xs: '0.9rem', md: '1rem' } }}
                 >

@@ -16,6 +16,9 @@ import {
 import { Check, ClipboardList, Copy, NotebookPen, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useActiveTeam } from '@/contexts/ActiveTeamContext';
+import { plural } from '@/utils/labels';
+import { TEAM_ROLE_LABELS } from '@/utils/roles';
+import type { TeamRole } from '@/types/supabase';
 import { checkPremiumStatus, getTeamMembers, getUserTeams } from '@/services/teamService';
 import { TeamInsights } from '@/components/coach/TeamInsights';
 import { AssignmentsPanel } from '@/components/coach/AssignmentsPanel';
@@ -117,7 +120,7 @@ export const CoachPage: React.FC = () => {
           {teams.length === 0 ? (
             <Card>
               <CardContent sx={{ textAlign: 'center', py: 5 }}>
-                <Users size={40} style={{ opacity: 0.5, marginBottom: 12 }} />
+                <Users size={40} style={{ opacity: 0.5, margin: '0 auto 12px' }} />
                 <Typography variant="h6" gutterBottom>
                   You aren't coaching a team yet
                 </Typography>
@@ -148,7 +151,7 @@ export const CoachPage: React.FC = () => {
                           {team.team_name}
                         </Typography>
                         <Typography variant="body2" color="textSecondary">
-                          {team.member_count} members
+                          {plural(team.member_count, 'member')}
                         </Typography>
                       </Box>
                       <Stack direction="row" alignItems="center" spacing={1}>
@@ -178,7 +181,7 @@ export const CoachPage: React.FC = () => {
                       {roster.map((m) => (
                         <Chip
                           key={m.user_id}
-                          label={`${m.display_name || 'Unnamed'}${m.role === 'member' ? '' : ` (${m.role})`}`}
+                          label={`${m.display_name || 'Unnamed'}${m.role === 'member' ? '' : ` (${TEAM_ROLE_LABELS[m.role as TeamRole].toLowerCase()})`}`}
                           variant={m.role === 'member' ? 'outlined' : 'filled'}
                           size="small"
                         />

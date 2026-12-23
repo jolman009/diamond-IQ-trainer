@@ -27,6 +27,7 @@ import {
 } from '@mui/material';
 import { Building2, Check, Copy, Mail, Plus, Trash2, UserPlus, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { plural } from '@/utils/labels';
 import { useActiveTeam } from '@/contexts/ActiveTeamContext';
 import {
   createClub,
@@ -301,7 +302,8 @@ export const ClubPage: React.FC = () => {
                     </Typography>
                   )}
                   <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
-                    {club?.team_count} teams · {club?.member_count} people · {club?.sport}
+                    {plural(club?.team_count ?? 0, 'team')} ·{' '}
+                    {plural(club?.member_count ?? 0, 'person', 'people')} · {club?.sport}
                   </Typography>
                 </Box>
                 <Stack direction="row" spacing={1} alignItems="center">

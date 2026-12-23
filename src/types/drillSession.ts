@@ -14,7 +14,7 @@ export interface ScenarioProgress {
   incorrect: number; // count of BAD answers
   partial: number; // count of OK answers
   timeouts: number; // count of timeouts (treated as BAD)
-  interval: number; // Leitner interval (in milliseconds)
+  interval: number; // days until the scenario comes back
   ease: number; // ease factor (1.3 to 2.5)
   nextDue: number; // timestamp when this scenario should be shown next
   repetitions: number; // total times shown
@@ -26,6 +26,7 @@ export interface DrillSession {
   updatedAt: number; // timestamp
   progress: Record<string, ScenarioProgress>; // scenarioId -> progress
   bestStreak?: number; // best streak of consecutive correct answers
+  ownerId?: string; // signed-in user this progress belongs to (copies saved on this device)
 }
 
 /**

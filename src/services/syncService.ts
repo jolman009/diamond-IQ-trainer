@@ -1,4 +1,11 @@
-import { DrillSession, ScenarioProgress } from '@/types/drillSession';
+import {
+  AnswerQuality,
+  DrillSession,
+  ScenarioProgress,
+  createDrillSession,
+} from '@/types/drillSession';
+import { applyResult } from '@/utils/drillEngine';
+import { sessionBelongsTo } from '@/utils/sessionOwner';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import {
   batchSaveProgress,
@@ -6,12 +13,13 @@ import {
   loadOrCreateSession,
   resetSession,
 } from './sessionService';
-import { flushAnswers, queueAnswer, type QueuedAnswer } from './answerService';
+import { flushAnswers, pendingAnswerCount, queueAnswer, type QueuedAnswer } from './answerService';
 import { refreshLeaderboardView } from './leaderboardService';
 import { refreshTeamLeaderboard } from './teamService';
 
 const SYNC_DEBOUNCE_MS = 2000; // 2 second debounce
 const ANSWER_RETRY_MS = 60000; // try waiting answers again after a minute
+const SIGN_OUT_WAIT_MS = 3000; // don't hold up signing out on a bad connection
 const LOCAL_STORAGE_KEY = 'adaptive-trainer-session';
 
 /**
@@ -32,6 +40,7 @@ class SyncService {
   private userId: string | null = null;
   private sessionId: string | null = null;
   private isSyncing = false;
+  private lastSyncFailed = false;
   private listeners: Set<(syncing: boolean) => void> = new Set();
   private answerRetry: ReturnType<typeof setTimeout> | null = null;
 
@@ -39,12 +48,50 @@ class SyncService {
    * Initialize sync service with user credentials
    */
   async initialize(userId: string): Promise<DrillSession> {
+    if (this.userId !== userId) this.forgetUser();
     this.userId = userId;
     const session = await loadOrCreateSession(userId);
-    this.sessionId = session.id;
+    if (this.userId === userId) this.sessionId = session.id;
     // Send any answers left over from last time (e.g. given while offline).
     this.scheduleSyncDebounced();
     return session;
+  }
+
+  /**
+   * Load the player's progress: from the cloud when signed in, otherwise (or
+   * when the cloud can't be reached) the copy saved on this device.
+   */
+  async loadSession(userId: string | undefined): Promise<DrillSession> {
+    if (isSupabaseConfigured && userId) {
+      try {
+        const session = await this.initialize(userId);
+        this.saveToLocalStorage(session);
+        return session;
+      } catch (error) {
+        console.error('Could not load progress, using the copy on this device:', error);
+      }
+    }
+    return this.loadFromLocalStorage() ?? createDrillSession('local-session');
+  }
+
+  /**
+   * Save one answer everywhere it counts: the answer history, the
+   * spaced-repetition schedule and the copy on this device. Call it the
+   * moment the player answers, so closing the app can't lose or undo it.
+   * `session` is updated in place; it may be null if it hasn't loaded yet.
+   */
+  recordAnswer(
+    session: DrillSession | null,
+    scenarioId: string,
+    quality: AnswerQuality,
+    details: { choiceId: string | null; responseMs: number }
+  ): void {
+    this.queueAnswer({ scenarioId, ...details });
+    if (!session) return;
+    applyResult(session, scenarioId, quality);
+    const progress = session.progress[scenarioId];
+    if (progress) this.queueProgressUpdate(scenarioId, progress);
+    this.saveToLocalStorage(session);
   }
 
   /**
@@ -78,20 +125,23 @@ class SyncService {
    */
   saveToLocalStorage(session: DrillSession): void {
     try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(session));
+      const owned: DrillSession = { ...session, ownerId: this.userId ?? undefined };
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(owned));
     } catch (error) {
       console.error('Failed to save to localStorage:', error);
     }
   }
 
   /**
-   * Load session from localStorage
+   * Load session from localStorage. Someone else's progress on a shared
+   * device is ignored.
    */
   loadFromLocalStorage(): DrillSession | null {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (!stored) return null;
-      return JSON.parse(stored) as DrillSession;
+      const session = JSON.parse(stored) as DrillSession;
+      return sessionBelongsTo(session, this.userId ?? undefined) ? session : null;
     } catch {
       return null;
     }
@@ -121,9 +171,8 @@ class SyncService {
    * Perform the actual sync to Supabase
    */
   private async performSync(): Promise<void> {
-    if (!isSupabaseConfigured || !this.userId || !this.sessionId) {
-      return;
-    }
+    const userId = this.userId;
+    if (!isSupabaseConfigured || !userId) return;
 
     if (this.isSyncing) {
       // Reschedule if already syncing
@@ -139,17 +188,23 @@ class SyncService {
 
     try {
       // Answers first: the database counts them toward the leaderboard.
-      const answers = await flushAnswers(this.userId);
+      const answers = await flushAnswers(userId);
+      this.lastSyncFailed = answers.waiting > 0;
       if (answers.waiting > 0) this.scheduleAnswerRetry();
+
+      // The first load may have failed (no signal); without a session there
+      // is nowhere to save the schedule.
+      const sessionId = this.sessionId ?? (await loadOrCreateSession(userId)).id;
+      if (this.userId === userId) this.sessionId = sessionId;
 
       // Batch save the spaced-repetition schedule
       if (Object.keys(changes.progress).length > 0) {
-        await batchSaveProgress(this.userId, this.sessionId, changes.progress);
+        await batchSaveProgress(userId, sessionId, changes.progress);
       }
 
       // Update best streak if changed (the database only accepts a reset to 0)
       if (changes.bestStreak !== undefined) {
-        await updateBestStreak(this.sessionId, changes.bestStreak);
+        await updateBestStreak(sessionId, changes.bestStreak);
       }
 
       // Refresh leaderboard views so changes appear immediately
@@ -158,12 +213,15 @@ class SyncService {
       refreshTeamLeaderboard().catch(console.error);
     } catch (error) {
       console.error('Sync failed:', error);
-      // Put the failed changes back, without overwriting anything newer.
-      this.pendingChanges = {
-        progress: { ...changes.progress, ...this.pendingChanges.progress },
-        bestStreak: this.pendingChanges.bestStreak ?? changes.bestStreak,
-      };
-      this.scheduleAnswerRetry();
+      if (this.userId === userId) {
+        this.lastSyncFailed = true;
+        // Put the failed changes back, without overwriting anything newer.
+        this.pendingChanges = {
+          progress: { ...changes.progress, ...this.pendingChanges.progress },
+          bestStreak: this.pendingChanges.bestStreak ?? changes.bestStreak,
+        };
+        this.scheduleAnswerRetry();
+      }
     } finally {
       this.isSyncing = false;
       this.notifyListeners(false);
@@ -176,6 +234,33 @@ class SyncService {
       this.answerRetry = null;
       void this.performSync();
     }, ANSWER_RETRY_MS);
+  }
+
+  /** Drop everything held for the previous user, so it can't reach the next one. */
+  private forgetUser(): void {
+    if (this.syncTimeout) clearTimeout(this.syncTimeout);
+    if (this.answerRetry) clearTimeout(this.answerRetry);
+    this.syncTimeout = null;
+    this.answerRetry = null;
+    this.pendingChanges = { progress: {} };
+    this.lastSyncFailed = false;
+    this.userId = null;
+    this.sessionId = null;
+  }
+
+  /**
+   * Before signing out: send what's waiting (giving up after a few seconds;
+   * unsent answers stay queued for this user), then forget the user.
+   */
+  async signOut(): Promise<void> {
+    if (this.userId && this.hasUnsavedWork()) {
+      await Promise.race([
+        this.forceSync().catch(console.error),
+        new Promise((resolve) => setTimeout(resolve, SIGN_OUT_WAIT_MS)),
+      ]);
+    }
+    if (this.userId) this.clearLocalStorage();
+    this.forgetUser();
   }
 
   /**
@@ -229,6 +314,18 @@ class SyncService {
       Object.keys(this.pendingChanges.progress).length > 0 ||
       this.pendingChanges.bestStreak !== undefined
     );
+  }
+
+  /** Answers or schedule changes that haven't reached the cloud yet. */
+  hasUnsavedWork(): boolean {
+    return (
+      this.hasPendingChanges() || (this.userId !== null && pendingAnswerCount(this.userId) > 0)
+    );
+  }
+
+  /** True when the last sync couldn't reach the cloud (it is retried). */
+  isOffline(): boolean {
+    return this.lastSyncFailed;
   }
 
   /**

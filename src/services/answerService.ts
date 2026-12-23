@@ -77,6 +77,13 @@ export function queueAnswer(answer: Omit<QueuedAnswer, 'clientId' | 'answeredAt'
   return entry;
 }
 
+/** Scenarios answered in this assignment whose answers haven't been sent yet. */
+export function pendingAssignmentScenarios(userId: string, assignmentId: string): string[] {
+  return readQueue()
+    .filter((a) => a.userId === userId && a.assignmentId === assignmentId)
+    .map((a) => a.scenarioId);
+}
+
 /** How many of this user's answers are still waiting to be saved. */
 export function pendingAnswerCount(userId: string): number {
   return readQueue().filter((a) => a.userId === userId).length;

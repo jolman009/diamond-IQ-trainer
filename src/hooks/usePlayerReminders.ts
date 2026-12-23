@@ -3,7 +3,11 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useActiveTeam } from '@/contexts/ActiveTeamContext';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { getMyAssignments, type MyAssignment } from '@/services/assignmentService';
+import {
+  ASSIGNMENTS_CHANGED,
+  getMyAssignments,
+  type MyAssignment,
+} from '@/services/assignmentService';
 import { assignmentReminders, dismissKey, type Reminder } from '@/utils/reminders';
 
 const REFRESH_MS = 60_000;
@@ -11,7 +15,8 @@ const REFRESH_MS = 60_000;
 /**
  * Reminders for the signed-in player: assignments from teams they play on
  * (not teams they coach) that are due soon or overdue and not finished.
- * Refreshes when the page changes, at most once a minute.
+ * Refreshes when the page changes, at most once a minute, and right after the
+ * player finishes an assignment.
  */
 export function usePlayerReminders(): {
   reminders: Reminder<MyAssignment>[];
@@ -34,6 +39,16 @@ export function usePlayerReminders(): {
     lastLoad.current = Date.now();
     void getMyAssignments().then((res) => setAssignments(res.assignments));
   }, [enabled, location.pathname]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const reload = () => {
+      lastLoad.current = Date.now();
+      void getMyAssignments().then((res) => setAssignments(res.assignments));
+    };
+    window.addEventListener(ASSIGNMENTS_CHANGED, reload);
+    return () => window.removeEventListener(ASSIGNMENTS_CHANGED, reload);
+  }, [enabled]);
 
   const reminders = useMemo(() => {
     const coached = new Set(

@@ -87,7 +87,7 @@ export const CoachAssignmentsDashboard: React.FC = () => {
     return (
       <Card>
         <CardContent sx={{ textAlign: 'center', py: 5 }}>
-          <Users size={40} style={{ opacity: 0.5, marginBottom: 12 }} />
+          <Users size={40} style={{ opacity: 0.5, margin: '0 auto 12px' }} />
           <Typography variant="h6" gutterBottom>
             You aren't coaching a team yet
           </Typography>
@@ -113,10 +113,11 @@ export const CoachAssignmentsDashboard: React.FC = () => {
     if (due !== 'Overdue' && due !== 'Due today' && due !== 'Due tomorrow') return [];
     const players = r.results
       .filter((p) => p.answered < p.total)
-      .map((p) => ({ name: p.display_name || 'Unnamed', left: p.total - p.answered }));
+      .map((p) => ({ id: p.user_id, name: p.display_name || 'Unnamed', left: p.total - p.answered }));
     return players.length > 0 ? [{ assignment: r.assignment, due, players }] : [];
   });
-  const behindCount = behindGroups.reduce((n, g) => n + g.players.length, 0);
+  // Each player once, however many assignments they are behind on.
+  const behindCount = new Set(behindGroups.flatMap((g) => g.players.map((p) => p.id))).size;
 
   const copyReminder = async (g: (typeof behindGroups)[number]) => {
     const text = coachNudgeMessage({
@@ -142,7 +143,7 @@ export const CoachAssignmentsDashboard: React.FC = () => {
       sub: `${finished} of ${slots} finished`,
     },
     { label: 'AVERAGE SCORE', value: pct(overall), sub: 'best play on first try' },
-    { label: 'BEHIND (DUE SOON)', value: String(behindCount), sub: 'players not finished' },
+    { label: 'BEHIND (DUE SOON)', value: String(behindCount), sub: behindCount === 1 ? 'player not finished' : 'players not finished' },
   ];
 
   return (
@@ -262,14 +263,20 @@ export const CoachAssignmentsDashboard: React.FC = () => {
                 </Typography>
               ) : (
                 <TableContainer>
-                  <Table size="small">
+                  {/* Tighter on phones; "Lowest" is also in the results. */}
+                  <Table
+                    size="small"
+                    sx={{ '& .MuiTableCell-root': { px: { xs: 0.5, sm: 2 } } }}
+                  >
                     <TableHead>
                       <TableRow>
                         <TableCell>Assignment</TableCell>
-                        <TableCell>Due</TableCell>
-                        <TableCell sx={{ minWidth: 150 }}>Finished</TableCell>
+                        <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Due</TableCell>
+                        <TableCell sx={{ minWidth: { sm: 150 } }}>Finished</TableCell>
                         <TableCell align="right">Avg score</TableCell>
-                        <TableCell align="right">Lowest</TableCell>
+                        <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                          Lowest
+                        </TableCell>
                         <TableCell />
                       </TableRow>
                     </TableHead>
@@ -301,6 +308,15 @@ export const CoachAssignmentsDashboard: React.FC = () => {
                                   color={a.mode === 'quiz' ? 'primary' : 'secondary'}
                                 />
                               </Stack>
+                              {due && (
+                                <Typography
+                                  variant="caption"
+                                  color={due === 'Overdue' ? 'error' : 'textSecondary'}
+                                  sx={{ display: { xs: 'block', sm: 'none' } }}
+                                >
+                                  {due}
+                                </Typography>
+                              )}
                               <Typography variant="caption" color="textSecondary">
                                 {a.scenario_ids.length} scenarios
                                 {a.opponent ? ` · vs ${a.opponent}` : ''}
@@ -308,7 +324,7 @@ export const CoachAssignmentsDashboard: React.FC = () => {
                                   ` · ${a.tendencies.map(tendencyLabel).join(', ')}`}
                               </Typography>
                             </TableCell>
-                            <TableCell>
+                            <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
                               {due ? (
                                 <Typography
                                   variant="body2"
@@ -331,7 +347,10 @@ export const CoachAssignmentsDashboard: React.FC = () => {
                               />
                             </TableCell>
                             <TableCell align="right">{pct(averageScore(results))}</TableCell>
-                            <TableCell align="right">
+                            <TableCell
+                              align="right"
+                              sx={{ display: { xs: 'none', sm: 'table-cell' } }}
+                            >
                               {lowest ? (
                                 <Typography variant="body2">
                                   {lowest.display_name || 'Unnamed'} (
@@ -345,6 +364,7 @@ export const CoachAssignmentsDashboard: React.FC = () => {
                               <Button
                                 size="small"
                                 variant="outlined"
+                                sx={{ px: { xs: 1, sm: 2 } }}
                                 onClick={() => setResultsFor(a)}
                               >
                                 Results

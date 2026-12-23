@@ -16,8 +16,12 @@ import { ArrowLeft, Trophy } from 'lucide-react';
 import { DrillPlayer, type AnswerDetails } from '@/components/DrillPlayer';
 import { STARTER_DATASET } from '@/data/starterDataset';
 import { tendencyLabel } from '@/data/scoutingTendencies';
-import { getMyAssignments, type MyAssignment } from '@/services/assignmentService';
-import { flushAnswers, queueAnswer } from '@/services/answerService';
+import {
+  ASSIGNMENTS_CHANGED,
+  getMyAssignments,
+  type MyAssignment,
+} from '@/services/assignmentService';
+import { flushAnswers, pendingAssignmentScenarios, queueAnswer } from '@/services/answerService';
 import { useAuth } from '@/contexts/AuthContext';
 import type { AnswerQuality } from '@/types/drillSession';
 import type { ScenarioV2 } from '@/types/scenario';
@@ -45,7 +49,8 @@ type Phase = 'intro' | 'playing' | 'saving' | 'done';
  *
  * Quiz: timed, scenarios they haven't answered yet, in a random order.
  * Practice (or reviewing a finished quiz): untimed, every scenario.
- * Each answer is saved with the assignment's id, so the coach sees it.
+ * Each answer is saved with the assignment's id the moment it is given, so
+ * the coach sees it and reloading after the reveal can't earn a second try.
  */
 export const AssignmentPlayPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -57,7 +62,8 @@ export const AssignmentPlayPage: React.FC = () => {
   const [queue, setQueue] = useState<ScenarioV2[]>([]);
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<AnswerQuality[]>([]);
-  const flushing = useRef<Promise<unknown> | null>(null);
+  const [unsent, setUnsent] = useState(false); // finished, but no connection to send answers
+  const flushing = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     void getMyAssignments().then((res) => {
@@ -73,7 +79,16 @@ export const AssignmentPlayPage: React.FC = () => {
         .filter((s): s is ScenarioV2 => !!s),
     [assignment]
   );
-  const answered = useMemo(() => new Set(assignment?.answered_ids ?? []), [assignment]);
+  // Answers still waiting to be sent count as answered too.
+  const userId = user?.id;
+  const answered = useMemo(
+    () =>
+      new Set([
+        ...(assignment?.answered_ids ?? []),
+        ...(assignment && userId ? pendingAssignmentScenarios(userId, assignment.id) : []),
+      ]),
+    [assignment, userId]
+  );
   const remaining = scenarios.filter((s) => !answered.has(s.id));
   const finished = scenarios.length > 0 && remaining.length === 0;
   const isQuiz = assignment?.mode === 'quiz';
@@ -87,19 +102,23 @@ export const AssignmentPlayPage: React.FC = () => {
     setPhase('playing');
   };
 
-  const sendAnswers = useCallback(() => {
-    if (!user) return Promise.resolve();
-    const run = (flushing.current ?? Promise.resolve()).then(() => flushAnswers(user.id));
-    flushing.current = run.catch(() => undefined);
+  /** Sends queued answers, one batch at a time. Resolves to how many must wait. */
+  const sendAnswers = useCallback((): Promise<number> => {
+    if (!userId) return Promise.resolve(0);
+    const run = flushing.current
+      .then(() => flushAnswers(userId))
+      .then((res) => res.waiting)
+      .catch(() => 1);
+    flushing.current = run;
     return run;
-  }, [user]);
+  }, [userId]);
 
-  const handleAnswer = useCallback(
+  const handleAnswered = useCallback(
     (quality: AnswerQuality, details: AnswerDetails) => {
       const scenario = queue[index];
-      if (!scenario || !user || !assignment) return;
+      if (!scenario || !userId || !assignment) return;
       queueAnswer({
-        userId: user.id,
+        userId,
         scenarioId: scenario.id,
         choiceId: details.choiceId,
         responseMs: details.responseMs,
@@ -108,18 +127,23 @@ export const AssignmentPlayPage: React.FC = () => {
       });
       void sendAnswers();
       setResults((prev) => [...prev, quality]);
-
-      if (index + 1 < queue.length) {
-        setIndex(index + 1);
-      } else {
-        setPhase('saving');
-        void sendAnswers()
-          .catch(() => undefined)
-          .finally(() => setPhase('done'));
-      }
     },
-    [queue, index, user, assignment, timed, sendAnswers]
+    [queue, index, userId, assignment, timed, sendAnswers]
   );
+
+  const handleNext = useCallback(() => {
+    if (index + 1 < queue.length) {
+      setIndex(index + 1);
+      return;
+    }
+    setPhase('saving');
+    void sendAnswers().then((waiting) => {
+      setUnsent(waiting > 0);
+      setPhase('done');
+      // The reminder badge can drop this assignment now.
+      window.dispatchEvent(new Event(ASSIGNMENTS_CHANGED));
+    });
+  }, [index, queue.length, sendAnswers]);
 
   const back = (
     <Button
@@ -176,7 +200,8 @@ export const AssignmentPlayPage: React.FC = () => {
         {scenario && (
           <DrillPlayer
             scenario={scenario}
-            onAnswer={handleAnswer}
+            onAnswered={handleAnswered}
+            onNext={handleNext}
             lockedTiming={timed ? 'timed' : 'untimed'}
             nextLabel={index + 1 < queue.length ? 'Next Scenario' : 'Finish'}
           />
@@ -200,7 +225,11 @@ export const AssignmentPlayPage: React.FC = () => {
             </Typography>
             <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
               {ok > 0 && `${ok} OK. `}
-              {phase === 'saving' ? 'Saving your answers…' : 'Your coach can see how you did.'}
+              {phase === 'saving'
+                ? 'Saving your answers…'
+                : unsent
+                  ? "Your answers are saved on this device. They'll go to your coach when you're back online."
+                  : 'Your coach can see how you did.'}
             </Typography>
             <Stack direction="row" spacing={1} justifyContent="center">
               <Button

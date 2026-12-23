@@ -20,7 +20,11 @@ export interface ProfileData {
 }
 
 /**
- * Fetch user profile from Supabase
+ * Fetch user profile from Supabase.
+ *
+ * Returns null when the user has no profile yet. Throws when the profile
+ * couldn't be loaded (no signal, server trouble), so callers never mistake a
+ * bad connection for a new user.
  */
 export async function getProfile(userId: string): Promise<ProfileData | null> {
   if (!isSupabaseConfigured || !supabase) return null;
@@ -32,8 +36,9 @@ export async function getProfile(userId: string): Promise<ProfileData | null> {
     .single();
 
   if (error) {
+    if (error.code === 'PGRST116') return null; // no such row
     console.error('Error fetching profile:', error);
-    return null;
+    throw new Error('Could not load your profile');
   }
 
   if (!data) return null;

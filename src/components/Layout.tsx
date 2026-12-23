@@ -22,6 +22,7 @@ import { MigrationPrompt } from './MigrationPrompt';
 import { ReminderBanner } from './ReminderBanner';
 import { ParentAccessDialog } from './ParentAccessDialog';
 import { usePlayerReminders } from '@/hooks/usePlayerReminders';
+import { useSendWaitingAnswers } from '@/hooks/useSendWaitingAnswers';
 import { useAuth } from '@/contexts/AuthContext';
 import { shouldPromptMigration } from '@/services/migrationService';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -70,6 +71,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showParentAccess, setShowParentAccess] = useState(false);
   const { reminders, visible: visibleReminders, dismiss: dismissReminder } = usePlayerReminders();
+  useSendWaitingAnswers();
   // Not on the assignment pages themselves: the player is already there.
   const showReminderBanner = !location.pathname.startsWith('/assignments');
 
