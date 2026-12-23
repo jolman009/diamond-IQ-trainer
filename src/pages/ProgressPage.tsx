@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Box,
   Typography,
@@ -37,13 +37,13 @@ import {
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { DrillPlayer, type AnswerDetails } from '@/components/DrillPlayer';
+import { DrillPlayer } from '@/components/DrillPlayer';
 import { STARTER_DATASET } from '@/data/starterDataset';
-import { DrillSession, ScenarioProgress, AnswerQuality, createDrillSession } from '@/types/drillSession';
-import { applyResult } from '@/utils/drillEngine';
+import { ScenarioProgress } from '@/types/drillSession';
 import { ScenarioV2 } from '@/types/scenario';
 import { useAuth } from '@/contexts/AuthContext';
-import { syncService } from '@/services/syncService';
+import { useDrillSession } from '@/hooks/useDrillSession';
+import { levelLabel, titleCase } from '@/utils/labels';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { ParentAccessCard } from '@/components/ParentAccessCard';
 
@@ -71,35 +71,7 @@ export const ProgressPage: React.FC = () => {
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [practiceScenario, setPracticeScenario] = useState<ScenarioV2 | null>(null);
-  const [session, setSession] = useState<DrillSession | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Load session on mount
-  useEffect(() => {
-    const loadSession = async () => {
-      setIsLoading(true);
-      try {
-        let activeSession: DrillSession;
-
-        if (user && isSupabaseConfigured) {
-          activeSession = await syncService.initialize(user.id);
-        } else {
-          const saved = syncService.loadFromLocalStorage();
-          activeSession = saved || createDrillSession('local-session');
-        }
-
-        setSession(activeSession);
-      } catch (error) {
-        console.error('Failed to load session:', error);
-        const saved = syncService.loadFromLocalStorage();
-        setSession(saved || createDrillSession('local-session'));
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    void loadSession();
-  }, [user]);
+  const { session, isLoading, recordAnswer, refresh } = useDrillSession();
 
   // Calculate stats for each scenario
   const scenariosWithStats: ScenarioWithStats[] = useMemo(() => {
@@ -282,31 +254,7 @@ export const ProgressPage: React.FC = () => {
 
   const handleClosePractice = () => {
     setPracticeScenario(null);
-  };
-
-  const handlePracticeAnswer = (quality: AnswerQuality, details: AnswerDetails) => {
-    if (!practiceScenario || !session) return;
-
-    syncService.queueAnswer({
-      scenarioId: practiceScenario.id,
-      choiceId: details.choiceId,
-      responseMs: details.responseMs,
-    });
-
-    applyResult(session, practiceScenario.id, quality);
-    session.updatedAt = Date.now();
-
-    const updatedProgress = session.progress[practiceScenario.id];
-    if (updatedProgress) {
-      syncService.queueProgressUpdate(practiceScenario.id, updatedProgress);
-    }
-
-    syncService.saveToLocalStorage(session);
-    setSession({ ...session });
-
-    setTimeout(() => {
-      setPracticeScenario(null);
-    }, 1500);
+    refresh(); // show the new numbers
   };
 
   if (isLoading) {
@@ -345,7 +293,7 @@ export const ProgressPage: React.FC = () => {
       >
         <Card>
           <CardContent sx={{ textAlign: 'center' }}>
-            <Target size={24} color="#1976d2" />
+            <Target size={24} color="#1976d2" style={{ margin: '0 auto' }} />
             <Typography variant="h4" sx={{ fontWeight: 700, mt: 1 }}>
               {(overallStats.overallPassRate * 100).toFixed(0)}%
             </Typography>
@@ -357,7 +305,7 @@ export const ProgressPage: React.FC = () => {
 
         <Card>
           <CardContent sx={{ textAlign: 'center' }}>
-            <Clock size={24} color="#1976d2" />
+            <Clock size={24} color="#1976d2" style={{ margin: '0 auto' }} />
             <Typography variant="h4" sx={{ fontWeight: 700, mt: 1 }}>
               {overallStats.totalAttempts}
             </Typography>
@@ -369,7 +317,7 @@ export const ProgressPage: React.FC = () => {
 
         <Card>
           <CardContent sx={{ textAlign: 'center' }}>
-            <Award size={24} color="#4caf50" />
+            <Award size={24} color="#4caf50" style={{ margin: '0 auto' }} />
             <Typography variant="h4" sx={{ fontWeight: 700, mt: 1 }}>
               {overallStats.mastered}
             </Typography>
@@ -381,7 +329,7 @@ export const ProgressPage: React.FC = () => {
 
         <Card>
           <CardContent sx={{ textAlign: 'center' }}>
-            <TrendingUp size={24} color="#ff9800" />
+            <TrendingUp size={24} color="#ff9800" style={{ margin: '0 auto' }} />
             <Typography variant="h4" sx={{ fontWeight: 700, mt: 1 }}>
               {overallStats.currentStreak}
             </Typography>
@@ -492,6 +440,10 @@ export const ProgressPage: React.FC = () => {
               exclusive
               onChange={(_, value: StatusFilter | null) => value && setStatusFilter(value)}
               size="small"
+              sx={{
+                maxWidth: '100%',
+                '& .MuiToggleButton-root': { px: { xs: 0.9, sm: 1.5 }, textTransform: 'none' },
+              }}
             >
               <ToggleButton value="all">All</ToggleButton>
               <ToggleButton value="struggling">Struggling</ToggleButton>
@@ -561,7 +513,8 @@ export const ProgressPage: React.FC = () => {
                       {item.scenario.title}
                     </Typography>
                     <Typography variant="caption" color="textSecondary">
-                      {item.scenario.sport} · {item.scenario.level} · {item.scenario.difficulty || 'medium'}
+                      {titleCase(item.scenario.sport)} · {levelLabel(item.scenario.level)} ·{' '}
+                      {titleCase(item.scenario.difficulty || 'medium')}
                     </Typography>
                   </TableCell>
                   <TableCell sx={{ textAlign: 'center' }}>
@@ -644,19 +597,28 @@ export const ProgressPage: React.FC = () => {
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
               {practiceScenario?.title}
             </Typography>
-            <IconButton onClick={handleClosePractice} size="small">
+            <IconButton onClick={handleClosePractice} size="small" aria-label="Close">
               <X size={20} />
             </IconButton>
           </Stack>
         </DialogTitle>
         <DialogContent dividers sx={{ p: 0 }}>
           {practiceScenario && (
-            <DrillPlayer scenario={practiceScenario} onAnswer={handlePracticeAnswer} isLoading={false} />
+            <Box sx={{ px: { xs: 1.5, md: 3 } }}>
+              <DrillPlayer
+                scenario={practiceScenario}
+                onAnswered={(quality, details) =>
+                  recordAnswer(practiceScenario.id, quality, details)
+                }
+                onNext={handleClosePractice}
+                nextLabel="Done"
+              />
+            </Box>
           )}
         </DialogContent>
       </Dialog>
 
-      {isSupabaseConfigured && user && <ParentAccessCard />}
+      {isSupabaseConfigured && user?.role === 'player' && <ParentAccessCard />}
     </Box>
   );
 };

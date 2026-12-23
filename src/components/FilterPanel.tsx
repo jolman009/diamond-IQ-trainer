@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Card,
   CardContent,
@@ -10,10 +10,15 @@ import {
   Button,
   Chip,
   Box,
+  Collapse,
   Typography,
+  useMediaQuery,
   type SelectChangeEvent,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ScenarioFilter, createEmptyFilter, isFilterActive } from '@/types/scenarioFilter';
+import { levelLabel, plural, positionLabel, titleCase } from '@/utils/labels';
 import { Sport, Level, Category, Position } from '@/types/scenario';
 
 interface FilterPanelProps {
@@ -34,6 +39,9 @@ interface FilterPanelProps {
  * - Level (8u, 10u, 12u, high-school, college)
  * - Category (bases-empty, bases-loaded, etc.)
  * - Position (pitcher, catcher, infield, outfield)
+ *
+ * On phones the dropdowns are tucked behind a Filters button, so the drill
+ * itself is near the top of the screen.
  *
  * Multi-select dropdowns with visual feedback on active filters.
  */
@@ -66,7 +74,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     const selectedCategories = event.target.value;
     onFilterChange({
       ...filter,
-      categories: Array.isArray(selectedCategories) ? selectedCategories : [selectedCategories as Category],
+      categories: Array.isArray(selectedCategories)
+        ? selectedCategories
+        : [selectedCategories as Category],
     });
   };
 
@@ -74,7 +84,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     const selectedPositions = event.target.value;
     onFilterChange({
       ...filter,
-      positions: Array.isArray(selectedPositions) ? selectedPositions : [selectedPositions as Position],
+      positions: Array.isArray(selectedPositions)
+        ? selectedPositions
+        : [selectedPositions as Position],
     });
   };
 
@@ -83,126 +95,170 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   };
 
   const active = isFilterActive(filter);
+  const activeCount =
+    filter.sports.length +
+    filter.levels.length +
+    filter.categories.length +
+    filter.positions.length;
+
+  const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
+  const [open, setOpen] = useState(false);
+  const showControls = !isPhone || open;
 
   return (
-    <Card sx={{ mb: 3 }}>
-      <CardContent>
+    <Card sx={{ mb: { xs: 2, md: 3 } }}>
+      <CardContent sx={{ py: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
         <Stack spacing={2}>
           {/* Header */}
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-              Filter Scenarios
-            </Typography>
-            <Typography variant="caption" color="textSecondary">
-              {scenarioCount} scenario{scenarioCount !== 1 ? 's' : ''} available
-              {active ? ' (filtered)' : ''}
-            </Typography>
-          </Box>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+            <Box>
+              <Typography
+                variant="h6"
+                sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}
+              >
+                Filter scenarios
+              </Typography>
+              <Typography variant="caption" color="textSecondary">
+                {plural(scenarioCount, 'scenario')} available{active ? ' (filtered)' : ''}
+              </Typography>
+            </Box>
+            {isPhone && (
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => setOpen((o) => !o)}
+                aria-expanded={open}
+                endIcon={open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              >
+                {activeCount > 0 ? `Filters (${activeCount})` : 'Filters'}
+              </Button>
+            )}
+          </Stack>
 
           {/* Filter Controls */}
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            {/* Sport Filter */}
-            <FormControl sx={{ minWidth: 150, flex: 1 }}>
-              <InputLabel>Sport</InputLabel>
-              <Select
-                multiple
-                value={filter.sports}
-                onChange={handleSportChange}
-                label="Sport"
-                renderValue={(selected) =>
-                  selected.length === 0 ? 'All' : `${selected.length} selected`
-                }
-              >
-                {sports.map((sport) => (
-                  <MenuItem key={sport} value={sport}>
-                    {sport.charAt(0).toUpperCase() + sport.slice(1)}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+          <Collapse in={showControls} unmountOnExit>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ pt: 1 }}>
+              {/* Sport Filter */}
+              <FormControl sx={{ minWidth: 150, flex: 1 }}>
+                <InputLabel>Sport</InputLabel>
+                <Select
+                  multiple
+                  value={filter.sports}
+                  onChange={handleSportChange}
+                  label="Sport"
+                  renderValue={(selected) =>
+                    selected.length === 0 ? 'All' : `${selected.length} selected`
+                  }
+                >
+                  {sports.map((sport) => (
+                    <MenuItem key={sport} value={sport}>
+                      {sport.charAt(0).toUpperCase() + sport.slice(1)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
 
-            {/* Level Filter */}
-            <FormControl sx={{ minWidth: 150, flex: 1 }}>
-              <InputLabel>Level</InputLabel>
-              <Select
-                multiple
-                value={filter.levels}
-                onChange={handleLevelChange}
-                label="Level"
-                renderValue={(selected) =>
-                  selected.length === 0 ? 'All' : `${selected.length} selected`
-                }
-              >
-                {levels.map((level) => (
-                  <MenuItem key={level} value={level}>
-                    {level.toUpperCase()}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+              {/* Level Filter */}
+              <FormControl sx={{ minWidth: 150, flex: 1 }}>
+                <InputLabel>Level</InputLabel>
+                <Select
+                  multiple
+                  value={filter.levels}
+                  onChange={handleLevelChange}
+                  label="Level"
+                  renderValue={(selected) =>
+                    selected.length === 0 ? 'All' : `${selected.length} selected`
+                  }
+                >
+                  {levels.map((level) => (
+                    <MenuItem key={level} value={level}>
+                      {levelLabel(level)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
 
-            {/* Category Filter */}
-            <FormControl sx={{ minWidth: 150, flex: 1 }}>
-              <InputLabel>Category</InputLabel>
-              <Select
-                multiple
-                value={filter.categories}
-                onChange={handleCategoryChange}
-                label="Category"
-                renderValue={(selected) =>
-                  selected.length === 0 ? 'All' : `${selected.length} selected`
-                }
-              >
-                {categories.map((category) => (
-                  <MenuItem key={category} value={category}>
-                    {category.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+              {/* Category Filter */}
+              <FormControl sx={{ minWidth: 150, flex: 1 }}>
+                <InputLabel>Category</InputLabel>
+                <Select
+                  multiple
+                  value={filter.categories}
+                  onChange={handleCategoryChange}
+                  label="Category"
+                  renderValue={(selected) =>
+                    selected.length === 0 ? 'All' : `${selected.length} selected`
+                  }
+                >
+                  {categories.map((category) => (
+                    <MenuItem key={category} value={category}>
+                      {titleCase(category)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
 
-            {/* Position Filter */}
-            <FormControl sx={{ minWidth: 150, flex: 1 }}>
-              <InputLabel>Position</InputLabel>
-              <Select
-                multiple
-                value={filter.positions}
-                onChange={handlePositionChange}
-                label="Position"
-                renderValue={(selected) =>
-                  selected.length === 0 ? 'All' : `${selected.length} selected`
-                }
-              >
-                {positions.map((position) => (
-                  <MenuItem key={position} value={position}>
-                    {position.charAt(0).toUpperCase() + position.slice(1)}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Stack>
+              {/* Position Filter */}
+              <FormControl sx={{ minWidth: 150, flex: 1 }}>
+                <InputLabel>Position</InputLabel>
+                <Select
+                  multiple
+                  value={filter.positions}
+                  onChange={handlePositionChange}
+                  label="Position"
+                  renderValue={(selected) =>
+                    selected.length === 0 ? 'All' : `${selected.length} selected`
+                  }
+                >
+                  {positions.map((position) => (
+                    <MenuItem key={position} value={position}>
+                      {positionLabel(position)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Stack>
+          </Collapse>
 
           {/* Active Filters Display */}
           {active && (
             <Box>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 {filter.sports.map((sport) => (
-                  <Chip key={sport} label={sport} size="small" color="primary" variant="outlined" />
+                  <Chip
+                    key={sport}
+                    label={titleCase(sport)}
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                  />
                 ))}
                 {filter.levels.map((level) => (
-                  <Chip key={level} label={level.toUpperCase()} size="small" color="primary" variant="outlined" />
+                  <Chip
+                    key={level}
+                    label={levelLabel(level)}
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                  />
                 ))}
                 {filter.categories.map((category) => (
                   <Chip
                     key={category}
-                    label={category.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
+                    label={titleCase(category)}
                     size="small"
                     color="primary"
                     variant="outlined"
                   />
                 ))}
                 {filter.positions.map((position) => (
-                  <Chip key={position} label={position} size="small" color="primary" variant="outlined" />
+                  <Chip
+                    key={position}
+                    label={positionLabel(position)}
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                  />
                 ))}
               </Stack>
             </Box>

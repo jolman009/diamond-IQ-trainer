@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { DrillSession, ScenarioProgress, createDrillSession } from '@/types/drillSession';
+import { normalizeIntervalDays } from '@/utils/intervalDays';
 import {
   DrillSessionRow,
   ScenarioProgressRow,
@@ -29,7 +30,7 @@ function mapRowsToSession(
       incorrect: row.incorrect,
       partial: row.partial,
       timeouts: row.timeouts,
-      interval: row.interval_days * 24 * 60 * 60 * 1000, // Convert days to ms
+      interval: normalizeIntervalDays(row.interval_days),
       ease: row.ease,
       nextDue: new Date(row.next_due).getTime(),
       repetitions: row.repetitions,
@@ -61,7 +62,7 @@ function mapProgressToInsert(
     partial: progress.partial,
     timeouts: progress.timeouts,
     repetitions: progress.repetitions,
-    interval_days: progress.interval / (24 * 60 * 60 * 1000), // Convert ms to days
+    interval_days: normalizeIntervalDays(progress.interval),
     ease: progress.ease,
     next_due: new Date(progress.nextDue).toISOString(),
     last_shown: progress.lastShown ? new Date(progress.lastShown).toISOString() : null,
@@ -109,12 +110,24 @@ export async function loadOrCreateSession(userId: string): Promise<DrillSession>
       .select()
       .single();
 
-    if (createError || !newSession) {
+    if (newSession) {
+      sessionRow = newSession;
+    } else if (createError?.code === '23505') {
+      // Another page or tab created it at the same moment: use that one.
+      const { data: existing, error: retryError } = await supabase
+        .from('drill_sessions')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+      if (retryError || !existing) {
+        console.error('Error loading session:', retryError);
+        throw new Error('Failed to load session');
+      }
+      sessionRow = existing;
+    } else {
       console.error('Error creating session:', createError);
       throw new Error('Failed to create session');
     }
-
-    sessionRow = newSession;
   } else {
     sessionRow = sessionData;
   }

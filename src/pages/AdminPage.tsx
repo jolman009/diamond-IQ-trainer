@@ -140,7 +140,7 @@ export const AdminPage: React.FC = () => {
                 Users
               </Typography>
               <TableContainer>
-                <Table size="small">
+                <Table size="small" sx={{ '& .MuiTableCell-root': { px: { xs: 0.75, sm: 2 } } }}>
                   <TableHead>
                     <TableRow>
                       <TableCell>Name</TableCell>
@@ -229,7 +229,7 @@ export const AdminPage: React.FC = () => {
                 </Typography>
               ) : (
                 <TableContainer>
-                  <Table size="small">
+                  <Table size="small" sx={{ '& .MuiTableCell-root': { px: { xs: 0.75, sm: 2 } } }}>
                     <TableHead>
                       <TableRow>
                         <TableCell>Team</TableCell>

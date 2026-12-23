@@ -98,7 +98,7 @@ const PlayerAssignments: React.FC = () => {
       ) : assignments.length === 0 ? (
         <Card>
           <CardContent sx={{ textAlign: 'center', py: 5 }}>
-            <Users size={40} style={{ opacity: 0.5, marginBottom: 12 }} />
+            <Users size={40} style={{ opacity: 0.5, margin: '0 auto 12px' }} />
             <Typography variant="h6" gutterBottom>
               Nothing assigned right now
             </Typography>

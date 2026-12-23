@@ -9,6 +9,8 @@ import { RoleHome } from '@/components/RoleHome';
 import { Layout } from '@/components/Layout';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 import { AdaptiveDrillPage } from '@/pages/AdaptiveDrillPage';
 import { ScenarioPreviewPage } from '@/pages/ScenarioPreviewPage';
 import { ScenarioSelectPage } from '@/pages/ScenarioSelectPage';
@@ -42,7 +44,19 @@ function App(): JSX.Element {
             {/* Public routes - no sidebar */}
             <Route path="/welcome" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/preview" element={<ScenarioPreviewPage />} />
+            {/* Where password reset emails lead */}
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            {/* Animation review tool: shows every answer, so admins only */}
+            <Route
+              path="/preview"
+              element={
+                <ProtectedRoute>
+                  <RoleRoute allow={['admin']}>
+                    <ScenarioPreviewPage />
+                  </RoleRoute>
+                </ProtectedRoute>
+              }
+            />
             {/* Invite links: works signed out too (remembers the invite until sign-in) */}
             <Route path="/join/:token" element={<JoinPage />} />
 
@@ -208,6 +222,7 @@ function App(): JSX.Element {
                 </ProtectedRoute>
               }
             />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </ActiveTeamProvider>
       </AuthProvider>

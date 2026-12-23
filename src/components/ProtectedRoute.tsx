@@ -19,7 +19,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   skipOnboardingCheck = false,
 }) => {
-  const { isAuthenticated, isLoading, needsOnboarding } = useAuth();
+  const { isAuthenticated, isLoading, needsOnboarding, isRecoveringPassword } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -40,6 +40,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   if (!isAuthenticated) {
     return <Navigate to="/welcome" replace />;
+  }
+
+  // Came from a password reset email: choose the new password first.
+  if (isRecoveringPassword) {
+    return <Navigate to="/reset-password" replace />;
   }
 
   // Redirect to onboarding if needed (unless we're already on onboarding page)

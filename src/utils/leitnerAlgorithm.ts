@@ -14,6 +14,7 @@ import { ScenarioProgress, AnswerQuality } from '@/types/drillSession';
  */
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const MAX_INTERVAL_DAYS = 365; // even mastered scenarios come back once a year
 
 /**
  * Applies the SM-2 algorithm to update interval and ease factor.
@@ -40,7 +41,10 @@ export function updateLeitnerInterval(progress: ScenarioProgress, quality: Answe
       progress.interval = 3; // Second correct: 3 days
     } else {
       // Third and beyond: multiply by ease factor
-      progress.interval = Math.ceil(progress.interval * progress.ease);
+      progress.interval = Math.min(
+        MAX_INTERVAL_DAYS,
+        Math.ceil(progress.interval * progress.ease)
+      );
     }
 
     // Update ease factor (bonus for correct answers)

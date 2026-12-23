@@ -11,6 +11,9 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import type { Database } from '@/types/supabase';
 
 type Functions = Database['public']['Functions'];
+/** Window event: the player finished an assignment, so counts and reminders are out of date. */
+export const ASSIGNMENTS_CHANGED = 'diamondiq:assignments-changed';
+
 export type TeamAssignment = Functions['get_team_assignments']['Returns'][number];
 export type MyAssignment = Functions['get_my_assignments']['Returns'][number];
 export type AssignmentResult = Functions['get_assignment_results']['Returns'][number];

@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { DrillSession, ScenarioProgress } from '@/types/drillSession';
+import { isUnclaimedSession } from '@/utils/sessionOwner';
 import { batchSaveProgress, updateBestStreak, loadOrCreateSession } from './sessionService';
 
 const LOCAL_STORAGE_SESSION_KEY = 'adaptive-trainer-session';
@@ -19,16 +20,15 @@ export interface MigrationStats {
  */
 
 /**
- * Check if there's localStorage data that can be migrated
+ * Check if there's localStorage data that can be migrated: progress made on
+ * this device without an account (never another user's saved copy).
  */
 export function hasLocalStorageData(): boolean {
   try {
     const stored = localStorage.getItem(LOCAL_STORAGE_SESSION_KEY);
     if (!stored) return false;
 
-    const session = JSON.parse(stored) as DrillSession;
-    // Has data if there's any progress
-    return Object.keys(session.progress || {}).length > 0;
+    return isUnclaimedSession(JSON.parse(stored) as DrillSession);
   } catch {
     return false;
   }

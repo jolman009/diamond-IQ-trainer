@@ -111,11 +111,14 @@ export const JoinPage: React.FC = () => {
                 <Building2 size={36} style={{ opacity: 0.7 }} />
                 <Typography variant="h6">You've been invited to a team</Typography>
                 <Typography variant="body2" color="textSecondary">
-                  Sign in, or create a free account, to see the invite and join. We'll bring you
-                  right back here.
+                  Create a free account, or sign in, to see the invite and join. We'll bring you right
+                  back here.
                 </Typography>
-                <Button component={Link} to="/login" variant="contained" fullWidth>
-                  Sign in or create account
+                <Button component={Link} to="/login?mode=signup" variant="contained" fullWidth>
+                  Create a free account
+                </Button>
+                <Button component={Link} to="/login" fullWidth>
+                  I already have an account
                 </Button>
               </>
             ) : error ? (
